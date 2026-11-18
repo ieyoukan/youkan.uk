@@ -3,6 +3,8 @@ import {
 	BUTTON_BG,
 	BUTTON_ICON,
 	BUTTON_TEXT,
+	CURSOR_RIPPLE,
+	CURSOR_BURST,
 	FOOTER_BG,
 	GOODS_BORDER,
 	GOODS_HOVER_SHADOW,
@@ -89,6 +91,10 @@ export default defineConfig({
 					wave: {
 						dot: { value: WAVE_DOT },
 					},
+					cursor: {
+						ripple: { value: CURSOR_RIPPLE },
+						burst: { value: CURSOR_BURST },
+					},
 					footer: {
 						bg: { value: FOOTER_BG },
 					},
@@ -103,6 +109,14 @@ export default defineConfig({
 				},
 			},
 			keyframes: {
+				waterDrop: {
+					"0%": { transform: "translate(-50%, -50%) scale(0.2)", opacity: "0.6" },
+					"100%": { transform: "translate(-50%, -50%) scale(4)", opacity: "0" },
+				},
+				burstOut: {
+					"0%": { transform: "translate(-50%, -50%) scale(0.2)", opacity: "1" },
+					"100%": { transform: "translate(-50%, -50%) scale(2.5)", opacity: "0" },
+				},
 				// About のポラロイド: クリックで下へ落ちる
 				polaroidFall: {
 					"0%":   { transform: "rotate(-3deg)", opacity: "1" },
@@ -130,6 +144,46 @@ export default defineConfig({
 	},
 
 	globalCss: {
+		"html, body": {
+			backgroundColor: "transparent", color: "text.primary", fontFamily: "body",
+			minHeight: "100vh", margin: 0,
+		},
+		body: { overflowX: "clip" },
+		html: { overflowX: "clip" },
+		"html:not([data-cursor-active]) :is(a, button, [role=button])": { cursor: "pointer !important" },
+		":where(a, button, input, select, textarea, [tabindex]):focus-visible": {
+			outline: "3px solid token(colors.button.text)", outlineOffset: "4px",
+		},
+		"[data-cursor-active], [data-cursor-active] *": { cursor: "none !important" },
+		"[data-cursor-active] #cursor-image": { display: "block" },
+		"[data-animate]": { opacity: 1 },
+		"[data-motion-ready] [data-animate]": {
+			opacity: 0,
+			transition: "opacity 1s cubic-bezier(0.16, 1, 0.3, 1), transform 1.3s cubic-bezier(0.16, 1, 0.3, 1)",
+			transitionDelay: "var(--stagger, 0s)",
+		},
+		"[data-motion-ready] [data-animate]:not([data-dir])": { transform: "translateY(52px)" },
+		"[data-motion-ready] [data-animate][data-dir=left]": { transform: "translateX(-80px)" },
+		"[data-motion-ready] [data-animate][data-dir=right]": { transform: "translateX(80px)" },
+		"[data-motion-ready] [data-animate].is-visible": { opacity: 1, transform: "none" },
+		".cursor-ripple, .cursor-burst": {
+			position: "fixed", pointerEvents: "none", borderRadius: "50%",
+		},
+		".cursor-ripple": {
+			zIndex: 9997, width: "10px", height: "10px", backgroundColor: "cursor.ripple",
+			animation: "waterDrop 0.75s ease-out forwards",
+		},
+		".cursor-burst": {
+			zIndex: 9998, width: "28px", height: "28px", border: "2px solid token(colors.cursor.burst)",
+			animation: "burstOut 0.45s ease-out forwards",
+		},
+		"@media (prefers-reduced-motion: reduce)": {
+			"*, *::before, *::after": {
+				animationDuration: "0.01ms !important", animationIterationCount: "1 !important",
+				transitionDuration: "0.01ms !important", scrollBehavior: "auto !important",
+			},
+			"[data-motion-ready] [data-animate]": { opacity: "1 !important", transform: "none !important" },
+		},
 		// ようかんの切り分けが始まるまで隠す（JS が味を決めて演出を始めるときに外す）
 		"[data-js] [data-yokan-wait]": { visibility: "hidden" },
 		// ようかんのデフォルトは小豆

@@ -4,8 +4,18 @@ import { css } from "@styled/css";
 import defaultSrc from "../assets/cusor/default.png";
 import pointerSrc from "../assets/cusor/pointer.png";
 
-const defaultImg = await getImage({ src: defaultSrc, format: "webp", width: 48, height: 48 });
-const pointerImg = await getImage({ src: pointerSrc, format: "webp", width: 48, height: 48 });
+const defaultImg = await getImage({
+	src: defaultSrc,
+	format: "webp",
+	width: 48,
+	height: 48,
+});
+const pointerImg = await getImage({
+	src: pointerSrc,
+	format: "webp",
+	width: 48,
+	height: 48,
+});
 
 const cursorClass = css({
 	position: "fixed",
@@ -31,11 +41,25 @@ const cursorClass = css({
 />
 
 <script>
-	const cursorImg = document.getElementById("cursor-image") as HTMLImageElement;
+	const cursorImg = document.getElementById(
+		"cursor-image",
+	) as HTMLImageElement;
 	if (!cursorImg) throw new Error("cursor-image not found");
 
 	const defaultSrc = cursorImg.dataset.default!;
 	const pointerSrc = cursorImg.dataset.pointer!;
+	const pointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+	const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+	let frame = 0;
+	let running = false;
+	const stop = () => {
+		running = false;
+		cancelAnimationFrame(frame);
+		delete document.documentElement.dataset.cursorActive;
+	};
+	pointer.addEventListener("change", stop);
+	reducedMotion.addEventListener("change", stop);
+	document.addEventListener("mouseleave", stop);
 
 	let mouseX = 0;
 	let mouseY = 0;
@@ -44,26 +68,41 @@ const cursorClass = css({
 	let isHover = false;
 
 	document.addEventListener("mousemove", (e) => {
+		if (!pointer.matches || reducedMotion.matches) return;
 		mouseX = e.clientX;
 		mouseY = e.clientY;
+		if (!running) {
+			running = true;
+			cursorX = mouseX;
+			cursorY = mouseY;
+			document.documentElement.dataset.cursorActive = "";
+			frame = requestAnimationFrame(animate);
+		}
 	});
 
-	(function animate() {
+	function animate() {
+		if (!running) return;
 		cursorX += (mouseX - cursorX) * 0.9;
 		cursorY += (mouseY - cursorY) * 0.9;
 		const scale = isHover ? 1.2 : 1;
 		cursorImg.style.transform = `translate(${cursorX}px, ${cursorY}px) scale(${scale})`;
-		requestAnimationFrame(animate);
-	})();
+		frame = requestAnimationFrame(animate);
+	}
 
 	document.addEventListener("mouseover", (e) => {
-		if (e.target instanceof Element && (e.target.closest("a") || e.target.closest("button"))) {
+		if (
+			e.target instanceof Element &&
+			(e.target.closest("a") || e.target.closest("button"))
+		) {
 			cursorImg.src = pointerSrc;
 			isHover = true;
 		}
 	});
 	document.addEventListener("mouseout", (e) => {
-		if (e.target instanceof Element && (e.target.closest("a") || e.target.closest("button"))) {
+		if (
+			e.target instanceof Element &&
+			(e.target.closest("a") || e.target.closest("button"))
+		) {
 			cursorImg.src = defaultSrc;
 			isHover = false;
 		}

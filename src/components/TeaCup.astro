@@ -1,5 +1,6 @@
 ---
 import { css } from "@styled/css";
+import { TEACUP_COLORS } from "../consts/theme";
 
 const menuItems = [
 	{ href: "#hero", label: "Top" },
@@ -9,141 +10,111 @@ const menuItems = [
 	{ href: "#works", label: "Works" },
 	{ href: "#server", label: "Server" },
 ];
+const rootStyles = css({
+	position: "fixed", bottom: "max(5%, env(safe-area-inset-bottom))", left: "5%", zIndex: 100,
+});
+const menuStyles = css({
+	position: "absolute", bottom: "calc(100% + token(spacing.3))", left: 0, minWidth: "120px",
+	maxHeight: "calc(85svh - 8rem)", overflowY: "auto", overscrollBehavior: "contain",
+	backgroundColor: "goods.surface", backdropFilter: "blur(12px)",
+	border: "1px solid token(colors.goods.border)", borderRadius: "18px",
+	padding: "0.6rem 0.4rem", boxShadow: "goods",
+});
+const linkStyles = css({
+	display: "flex", alignItems: "center", minHeight: "44px", padding: "0.45rem 1rem",
+	fontSize: "0.85rem", fontFamily: "body", color: "button.text", textDecoration: "none",
+	borderRadius: "12px", whiteSpace: "nowrap", cursor: "pointer",
+	_hover: { backgroundColor: "section.lightTop" },
+});
+const cupStyles = css({
+	position: "relative", display: "block", width: { base: "24", md: "28" }, height: { base: "24", md: "28" },
+	background: "transparent", border: "none", borderRadius: "2xl", cursor: "pointer",
+	"&:hover .teacup-fallback, &:focus-visible .teacup-fallback": { transform: "rotate(-20deg)" },
+	_motionReduce: { "& .teacup-fallback": { transform: "none", transition: "none" } },
+	"&[data-cup-ready] .teacup-fallback": { visibility: "hidden" },
+	"&[data-cup-ready] canvas": { opacity: 1 },
+});
+const fallbackStyles = css({
+	position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none",
+	transform: "rotate(0deg)",
+	transition: "transform 0.26s ease",
+});
+const canvasStyles = css({
+	position: "absolute", inset: 0, display: "block", width: "100%", height: "100%",
+	opacity: 0, pointerEvents: "none",
+});
 ---
 
-<div id="teacup-root" style="position: fixed; bottom: 5%; left: 5%; z-index: 100;">
-	<!-- Navigation menu (hidden by default) -->
-	<nav
-		id="teacup-menu"
-		style="
-			position: absolute;
-			bottom: 70px;
-			left: 0;
-			background: rgba(255,255,255,0.92);
-			backdrop-filter: blur(12px);
-			border: 1px solid rgba(180,140,220,0.3);
-			border-radius: 18px;
-			padding: 0.6rem 0.4rem;
-			display: flex;
-			flex-direction: column;
-			gap: 0.15rem;
-			box-shadow: 0 6px 24px rgba(0,0,0,0.1);
-			opacity: 0;
-			pointer-events: none;
-			transform: translateY(8px);
-			transition: opacity 0.25s ease, transform 0.25s ease;
-			min-width: 120px;
-		"
-	>
-		{menuItems.map((item) => (
-			<a
-				href={item.href}
-				style="
-					display: block;
-					padding: 0.45rem 1rem;
-					font-size: 0.85rem;
-					font-family: 'Zen Maru Gothic', sans-serif;
-					color: #5a4a6a;
-					text-decoration: none;
-					border-radius: 12px;
-					transition: background 0.15s;
-					white-space: nowrap;
-				"
-				class="teacup-menu-link"
-			>
-				{item.label}
-			</a>
-		))}
-	</nav>
-
-	<!-- Tea cup button -->
-	<button
-		id="teacup-btn"
-		aria-label="Navigation menu"
-		aria-expanded="false"
-		style="
-			position: relative;
-			width: 60px;
-			height: 40px;
-			background: white;
-			border: 2px solid #e0e0e0;
-			border-radius: 0 0 30px 30px;
-			cursor: none;
-			outline: none;
-			transition: border-color 0.2s;
-		"
-	>
-		<!-- Steam 1 -->
-		<div style="
-			position: absolute;
-			top: -30px;
-			left: 10px;
-			width: 8px;
-			height: 30px;
-			background: rgba(255,255,255,0.5);
-			border-radius: 10px;
-			filter: blur(3px);
-			animation: steam 2s infinite ease-out;
-			pointer-events: none;
-		"></div>
-		<!-- Steam 2 -->
-		<div style="
-			position: absolute;
-			top: -20px;
-			left: 30px;
-			width: 8px;
-			height: 25px;
-			background: rgba(255,255,255,0.5);
-			border-radius: 10px;
-			filter: blur(3px);
-			animation: steam 2.5s infinite ease-out 0.5s;
-			pointer-events: none;
-		"></div>
-		<!-- Handle -->
-		<div style="
-			position: absolute;
-			top: 5px;
-			right: -15px;
-			width: 20px;
-			height: 20px;
-			border-radius: 50%;
-			border: 3px solid white;
-			pointer-events: none;
-		"></div>
+<div id="teacup-root" class={rootStyles}>
+	<button id="teacup-btn" type="button" aria-label="ページ内メニュー" aria-expanded="false" aria-controls="teacup-menu" class={cupStyles}>
+		<svg class={`teacup-fallback ${fallbackStyles}`} viewBox="0 0 112 112" aria-hidden="true" focusable="false">
+			<path d="M80 45C111 37 112 78 77 72" fill="none" stroke={TEACUP_COLORS.porcelain} stroke-width="7" />
+			<path d="M21 45C23 82 36 91 52 91S81 82 83 45" fill={TEACUP_COLORS.porcelain} stroke={TEACUP_COLORS.shade} stroke-width="2" />
+			<ellipse cx="52" cy="45" rx="31" ry="13" fill={TEACUP_COLORS.porcelain} stroke={TEACUP_COLORS.rim} stroke-width="3" />
+			<ellipse cx="52" cy="46" rx="26" ry="9" fill={TEACUP_COLORS.tea} />
+			<ellipse cx="45" cy="43" rx="9" ry="2" fill={TEACUP_COLORS.highlight} opacity="0.6" />
+		</svg>
+		<canvas class={canvasStyles} width="224" height="224" aria-hidden="true"></canvas>
 	</button>
+	<nav id="teacup-menu" aria-label="ページ内メニュー" class={menuStyles} hidden>
+		{menuItems.map(item => <a href={item.href} class={linkStyles}>{item.label}</a>)}
+	</nav>
 </div>
 
-<style>
-	.teacup-menu-link:hover {
-		background: rgba(180, 140, 220, 0.12);
-	}
-</style>
-
 <script>
-	const btn = document.getElementById("teacup-btn");
-	const menu = document.getElementById("teacup-menu");
-	let open = false;
-
-	function setOpen(value: boolean) {
-		open = value;
-		if (menu) {
-			menu.style.opacity = open ? "1" : "0";
-			menu.style.pointerEvents = open ? "auto" : "none";
-			menu.style.transform = open ? "translateY(0)" : "translateY(8px)";
+	const root = document.getElementById("teacup-root");
+	const btn = document.getElementById("teacup-btn") as HTMLButtonElement;
+	const menu = document.getElementById("teacup-menu") as HTMLElement;
+	function setOpen(open: boolean) {
+		menu.hidden = !open;
+		btn.setAttribute("aria-expanded", String(open));
+	}
+	btn.addEventListener("click", () => {
+		const open = menu.hidden;
+		setOpen(open);
+		if (open) menu.querySelector<HTMLAnchorElement>("a")?.focus();
+	});
+	root?.addEventListener("keydown", event => {
+		if (event.key === "Escape" && !menu.hidden) {
+			event.preventDefault(); setOpen(false); btn.focus();
 		}
-		if (btn) btn.setAttribute("aria-expanded", String(open));
+	});
+	root?.addEventListener("focusout", event => {
+		if (!root.contains(event.relatedTarget as Node | null)) setOpen(false);
+	});
+	document.addEventListener("pointerdown", event => {
+		if (!root?.contains(event.target as Node)) setOpen(false);
+	});
+	for (const link of menu.querySelectorAll<HTMLAnchorElement>("a")) {
+		link.addEventListener("click", event => {
+			if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+			setOpen(false);
+			const target = document.getElementById(link.hash.slice(1));
+			if (target) { target.tabIndex = -1; target.focus({ preventScroll: true }); }
+		});
 	}
 
-	btn?.addEventListener("click", (e) => {
-		e.stopPropagation();
-		setOpen(!open);
-	});
-
-	// Close on outside click
-	document.addEventListener("click", () => setOpen(false));
-
-	// Close on nav link click (smooth scroll handled by browser #hash)
-	document.querySelectorAll(".teacup-menu-link").forEach((link) => {
-		link.addEventListener("click", () => setOpen(false));
-	});
+	// まず操作できる SVG を表示し、初期読み込み後に 3D へ。メニュー自体は Three.js に依存しない。
+	let disposeCup: (() => void) | undefined;
+	let pageActive = true;
+	const initCup = async () => {
+		if (!pageActive || !btn.isConnected || disposeCup) return;
+		try {
+			const { mountTeacup } = await import("../lib/teacupRenderer");
+			if (!pageActive || !btn.isConnected || disposeCup) return;
+			const canvas = btn.querySelector("canvas");
+			if (canvas) disposeCup = mountTeacup(canvas, btn);
+		} catch {
+			// WebGL 非対応や読み込み失敗時も、SVG と通常のメニューを使える。
+			delete btn.dataset.cupReady;
+		}
+	};
+	const scheduleCup = () => {
+		if ("requestIdleCallback" in window) window.requestIdleCallback(() => void initCup(), { timeout: 1500 });
+		else setTimeout(() => void initCup(), 100);
+	};
+	if (document.readyState === "complete") scheduleCup();
+	else window.addEventListener("load", scheduleCup, { once: true });
+	window.addEventListener("pagehide", () => { pageActive = false; disposeCup?.(); disposeCup = undefined; });
+	window.addEventListener("pageshow", event => { if (event.persisted) { pageActive = true; scheduleCup(); } });
 </script>

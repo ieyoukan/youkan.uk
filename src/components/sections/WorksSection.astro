@@ -41,6 +41,8 @@ const scrollTrackStyles = css({
 	position: "relative",
 	display: "flex",
 	alignItems: "flex-start",
+	// 3 枚・6 枚とも収まる幅では中央へ。はみ出す場合は先頭を隠さず横スクロールする。
+	justifyContent: "safe center",
 	overflowX: "auto",
 	gap: "2rem",
 	padding: "0.5rem 2.5rem 2rem",
@@ -48,8 +50,6 @@ const scrollTrackStyles = css({
 	scrollSnapType: "x mandatory",
 	scrollbarWidth: "none",
 	"&::-webkit-scrollbar": { display: "none" },
-	// 6 つ並ぶ広さ（カード 340px × 6 ＋ 間 ＋ 余白）では中央に寄せる
-	"@media (min-width: 2280px)": { justifyContent: "center" },
 });
 
 // 各カードラッパー

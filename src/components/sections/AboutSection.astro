@@ -48,13 +48,13 @@ const sectionStyles = css({
 
 const containerGrid = css({
 	display: "grid",
-	gridTemplateColumns: "1fr",
+	gridTemplateColumns: "minmax(0, 1fr)",
 	gap: "4rem",
 	maxWidth: "1000px",
 	width: "100%",
 	alignItems: "center",
 	md: {
-		gridTemplateColumns: "1fr 1fr",
+		gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
 	},
 });
 
@@ -99,6 +99,7 @@ const polaroidImage = css({
 });
 
 const infoStyles = css({
+	minWidth: 0,
 	display: "flex",
 	flexDirection: "column",
 	gap: "1.5rem",

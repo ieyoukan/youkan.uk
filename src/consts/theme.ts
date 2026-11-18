@@ -26,6 +26,8 @@ export const SERVER_PHOTO_SURFACE = "#28283e";
 // ===== 装飾 =====
 /** フリル波の水玉ライン色 */
 export const WAVE_DOT = "rgba(125,211,252,0.85)";
+export const CURSOR_RIPPLE = "rgba(125,211,252,0.55)";
+export const CURSOR_BURST = "rgba(125,211,252,0.75)";
 
 // ===== テキスト =====
 export const TEXT_PRIMARY   = "#4a4a4a";
@@ -38,6 +40,17 @@ export const BUTTON_BG = "linear-gradient(135deg, rgba(255,182,213,0.95), rgba(1
 export const BUTTON_TEXT = "#5a3a5a";
 /** ボタン内のアイコン色 */
 export const BUTTON_ICON = "#e07aa8";
+
+// ===== 3D ティーカップ（Three.js / SVG フォールバック共通） =====
+export const TEACUP_COLORS = {
+	porcelain: "#fff9f5",
+	shade: "#d8e7f2",
+	rim: "#9dcfe8",
+	tea: "#a45420",
+	teaEdge: "#783812",
+	highlight: "#fff0ce",
+	light: "#ffffff",
+} as const;
 
 // ===== 物販カード =====
 export const GOODS_SURFACE = "#ffffff";

@@ -1,8 +1,9 @@
 ---
 import { css } from "@styled/css";
+import { sampleVoiceSrc } from "../../consts/media";
 
 const heroStyles = css({
-	minHeight: "100vh",
+	minHeight: "100svh",
 	position: "relative",
 	display: "flex",
 	alignItems: "center",
@@ -21,9 +22,9 @@ const contentStyles = css({
 });
 
 const titleStyles = css({
-	fontSize: "4rem",
+	fontSize: "clamp(3rem, 12vw, 4rem)",
 	fontWeight: "bold",
-	color: "#4a4a4a",
+	color: "text.primary",
 	marginBottom: "1rem",
 	textShadow: "2px 2px 0px rgba(0,0,0,0.1)",
 });
@@ -53,15 +54,15 @@ const voiceButtonStyles = css({
 	display: "flex",
 	alignItems: "center",
 	justifyContent: "center",
-	width: "36px",
-	height: "36px",
+	width: "44px",
+	height: "44px",
 	background: "none",
 	border: "1px solid rgba(100,100,120,0.35)",
 	borderRadius: "50%",
 	color: "#666",
 	// カスタムカーソル（MouseStalker）が全体で cursor: none にしているので、
 	// ここで pointer にすると OS 標準カーソルが割り込んで見えてしまう
-	cursor: "none",
+	cursor: "pointer",
 	transition: "border-color 0.2s, color 0.2s",
 });
 ---
@@ -72,36 +73,37 @@ const voiceButtonStyles = css({
 		<p class={subtitleStyles}>Dev & VTuber / House Cat</p>
 
 		<!-- サンプルボイス再生プレーヤー（シンプルデザイン） -->
-		<div id="voice-player" class={voicePlayerStyles}>
+		{sampleVoiceSrc && <div id="voice-player" class={voicePlayerStyles}>
 			<span class={voiceLabelStyles}>サンプルボイス</span>
-			<button id="voice-play-btn" aria-label="サンプルボイスを再生" class={voiceButtonStyles}>
-				<svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor">
+			<button id="voice-play-btn" type="button" aria-label="サンプルボイスを再生" aria-pressed="false" aria-controls="voice-audio" class={voiceButtonStyles}>
+				<svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true">
 					<path d="M0 0 L12 7 L0 14 Z" />
 				</svg>
 			</button>
-			<audio id="voice-audio" src="/voice/sample.mp3" preload="none"></audio>
-		</div>
+			<audio id="voice-audio" src={sampleVoiceSrc} preload="none"></audio>
+		</div>}
 	</div>
 
 	<script>
 		// 再生ボタンのトグル処理
 		const btn = document.getElementById("voice-play-btn");
 		const audio = document.getElementById("voice-audio") as HTMLAudioElement | null;
-		const playIcon = `<svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor"><path d="M0 0 L12 7 L0 14 Z" /></svg>`;
-		const pauseIcon = `<svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor"><rect x="0" y="0" width="3" height="14"/><rect x="7" y="0" width="3" height="14"/></svg>`;
+		const playIcon = `<svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M0 0 L12 7 L0 14 Z" /></svg>`;
+		const pauseIcon = `<svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor" aria-hidden="true"><rect x="0" y="0" width="3" height="14"/><rect x="7" y="0" width="3" height="14"/></svg>`;
 		if (btn && audio) {
+			const update = () => {
+				btn.innerHTML = audio.paused ? playIcon : pauseIcon;
+				btn.setAttribute("aria-label", audio.paused ? "サンプルボイスを再生" : "サンプルボイスを一時停止");
+				btn.setAttribute("aria-pressed", String(!audio.paused));
+			};
 			btn.addEventListener("click", () => {
 				if (audio.paused) {
-					audio.play();
-					btn.innerHTML = pauseIcon;
+					void audio.play().catch(update);
 				} else {
 					audio.pause();
-					btn.innerHTML = playIcon;
 				}
 			});
-			audio.addEventListener("ended", () => {
-				btn.innerHTML = playIcon;
-			});
+			for (const event of ["play", "pause", "ended", "error"]) audio.addEventListener(event, update);
 		}
 	</script>
 
