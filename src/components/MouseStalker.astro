@@ -4,30 +4,24 @@ import { css } from "@styled/css";
 import defaultSrc from "../assets/cusor/default.png";
 import pointerSrc from "../assets/cusor/pointer.png";
 
-const defaultImg = await getImage({
-	src: defaultSrc,
-	format: "webp",
-	width: 48,
-	height: 48,
-});
-const pointerImg = await getImage({
-	src: pointerSrc,
-	format: "webp",
-	width: 48,
-	height: 48,
-});
+const [defaultImg, pointerImg] = await Promise.all([
+	getImage({ src: defaultSrc, format: "webp", width: 48, height: 48 }),
+	getImage({ src: pointerSrc, format: "webp", width: 48, height: 48 }),
+]);
 
 const cursorClass = css({
+	display: "none",
 	position: "fixed",
 	top: 0,
 	left: 0,
 	width: "48px",
 	height: "48px",
-	pointerEvents: "none",
-	zIndex: 10000,
 	marginTop: "-24px",
 	marginLeft: "-24px",
+	pointerEvents: "none",
+	zIndex: 10000,
 	userSelect: "none",
+	"[data-cursor-active] &": { display: "block" },
 });
 ---
 
@@ -35,76 +29,68 @@ const cursorClass = css({
 	id="cursor-image"
 	src={defaultImg.src}
 	alt=""
+	width="48"
+	height="48"
 	class={cursorClass}
-	data-default={defaultImg.src}
 	data-pointer={pointerImg.src}
 />
 
 <script>
-	const cursorImg = document.getElementById(
-		"cursor-image",
-	) as HTMLImageElement;
-	if (!cursorImg) throw new Error("cursor-image not found");
+	const image = document.querySelector<HTMLImageElement>("#cursor-image");
+	if (image) {
+		const root = document.documentElement;
+		const mouse = window.matchMedia("(any-hover: hover) and (any-pointer: fine)");
+		const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const forcedColors = window.matchMedia("(forced-colors: active)");
+		const defaultArt = image.src;
+		const pointerArt = new Image();
+		const supportsCustomCursor = () => mouse.matches && !forcedColors.matches;
+		const isReady = (art: HTMLImageElement) => art.complete && art.naturalWidth > 0;
+		let frame = 0;
 
-	const defaultSrc = cursorImg.dataset.default!;
-	const pointerSrc = cursorImg.dataset.pointer!;
-	const pointer = window.matchMedia("(hover: hover) and (pointer: fine)");
-	const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-	let frame = 0;
-	let running = false;
-	const stop = () => {
-		running = false;
-		cancelAnimationFrame(frame);
-		delete document.documentElement.dataset.cursorActive;
-	};
-	pointer.addEventListener("change", stop);
-	reducedMotion.addEventListener("change", stop);
-	document.addEventListener("mouseleave", stop);
+		const hide = () => {
+			cancelAnimationFrame(frame);
+			delete root.dataset.cursorActive;
+		};
 
-	let mouseX = 0;
-	let mouseY = 0;
-	let cursorX = 0;
-	let cursorY = 0;
-	let isHover = false;
+		const sync = () => {
+			hide();
+			if (supportsCustomCursor() && !pointerArt.src && image.dataset.pointer) {
+				pointerArt.src = image.dataset.pointer;
+			}
+		};
 
-	document.addEventListener("mousemove", (e) => {
-		if (!pointer.matches || reducedMotion.matches) return;
-		mouseX = e.clientX;
-		mouseY = e.clientY;
-		if (!running) {
-			running = true;
-			cursorX = mouseX;
-			cursorY = mouseY;
-			document.documentElement.dataset.cursorActive = "";
-			frame = requestAnimationFrame(animate);
-		}
-	});
+		const move = (event: PointerEvent) => {
+			const target = event.target;
+			if (event.pointerType !== "mouse" || !supportsCustomCursor() ||
+				!(target instanceof Element) || target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])")) {
+				hide();
+				return;
+			}
+			if (!isReady(image)) return;
 
-	function animate() {
-		if (!running) return;
-		cursorX += (mouseX - cursorX) * 0.9;
-		cursorY += (mouseY - cursorY) * 0.9;
-		const scale = isHover ? 1.2 : 1;
-		cursorImg.style.transform = `translate(${cursorX}px, ${cursorY}px) scale(${scale})`;
-		frame = requestAnimationFrame(animate);
+			const control = target.closest("a[href], button, summary, [role=button]");
+			const active = control && !control.matches(":disabled, [aria-disabled=true]");
+			const art = active && isReady(pointerArt) ? pointerArt.src : defaultArt;
+			const scale = active && !reduceMotion.matches ? 1.2 : 1;
+
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => {
+				image.style.transform = `translate(${event.clientX}px, ${event.clientY}px) scale(${scale})`;
+				if (image.src !== art) image.src = art;
+				root.dataset.cursorActive = "";
+			});
+		};
+
+		mouse.addEventListener("change", sync);
+		forcedColors.addEventListener("change", sync);
+		reduceMotion.addEventListener("change", hide);
+		image.addEventListener("error", hide);
+		document.addEventListener("pointermove", move);
+		document.addEventListener("pointerover", move);
+		root.addEventListener("pointerleave", hide);
+		window.addEventListener("blur", hide);
+		window.addEventListener("pagehide", hide);
+		sync();
 	}
-
-	document.addEventListener("mouseover", (e) => {
-		if (
-			e.target instanceof Element &&
-			(e.target.closest("a") || e.target.closest("button"))
-		) {
-			cursorImg.src = pointerSrc;
-			isHover = true;
-		}
-	});
-	document.addEventListener("mouseout", (e) => {
-		if (
-			e.target instanceof Element &&
-			(e.target.closest("a") || e.target.closest("button"))
-		) {
-			cursorImg.src = defaultSrc;
-			isHover = false;
-		}
-	});
 </script>

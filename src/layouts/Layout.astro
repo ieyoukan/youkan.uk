@@ -3,14 +3,12 @@ import "../index.css";
 import { getImage } from "astro:assets";
 import { css } from "@styled/css";
 import videomockSrc from "../assets/hero/videomock.png";
+import FrillDefinitions from "../components/FrillDefinitions.astro";
 import MouseStalker from "../components/MouseStalker.astro";
-import MetaHead from "./MetaHead.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import FooterSection from "../components/sections/FooterSection.astro";
 import { backgroundVideoSrc } from "../consts/media";
-
-// <video poster> は srcset を持てないので、全画面表示に足りる幅（元 2560px → 1600px）まで縮めて 1 枚だけ出す
-const poster = await getImage({ src: videomockSrc, format: "webp", quality: 85, width: 1600 });
-// OGP は WebP 非対応の SNS があるため PNG で出力する
-const ogPoster = await getImage({ src: videomockSrc, format: "png", width: 1280, height: 720 });
+import MetaHead from "./MetaHead.astro";
 
 interface Props {
 	title?: string;
@@ -20,168 +18,92 @@ interface Props {
 }
 
 const { title, description, ogImage, noindex } = Astro.props;
-// OGP 未指定時は処理済みアセット URL を使用（public/ 不要）
-const defaultOgImage = ogPoster.src;
+const videoSrc = Astro.url.pathname === "/" ? backgroundVideoSrc : null;
+const poster = videoSrc ? await getImage({ src: videomockSrc, format: "webp", quality: 85, width: 1600 }) : null;
+const defaultOgImage = ogImage ?? (await getImage({ src: videomockSrc, format: "png", width: 1280, height: 720 })).src;
 
-const videoBgStyles = css({
-	position: "fixed",
-	top: 0,
-	left: 0,
-	width: "100%",
-	height: "100%",
-	objectFit: "cover",
-	zIndex: -2,
-	opacity: 0.85,
+const pageStyles = css({
+	position: "relative", isolation: "isolate", background: "token(gradients.home)",
+	color: "home.ink", minHeight: "100svh",
 });
-
-const wrapperStyles = css({
-	position: "relative",
-	minHeight: "100vh",
-});
-
+const contentStyles = css({ minHeight: "calc(100svh - 78px)" });
 const skipStyles = css({
-	position: "fixed", top: "1rem", left: "1rem", zIndex: 10002,
-	transform: "translateY(-200%)", padding: "0.75rem 1rem", borderRadius: "999px",
-	backgroundColor: "goods.surface", color: "button.text", fontWeight: "bold",
+	position: "fixed", top: "4", left: "4", zIndex: 10002,
+	transform: "translateY(-200%)", paddingBlock: "3", paddingInline: "4", borderRadius: "full",
+	backgroundColor: "home.paper", color: "home.accentHover", fontWeight: "bold",
 	_focus: { transform: "none" },
 });
-
+const videoStyles = css({
+	position: "fixed", inset: 0, width: "100%", height: "100%", objectFit: "cover",
+	zIndex: -1, opacity: 0.2, pointerEvents: "none",
+});
 const videoToggleStyles = css({
 	position: "fixed", right: "max(1rem, env(safe-area-inset-right))",
-	bottom: "max(1rem, env(safe-area-inset-bottom))", zIndex: 1000,
-	minHeight: "44px", padding: "0.5rem 1rem", borderRadius: "999px",
-	border: "1px solid token(colors.goods.border)", backgroundColor: "goods.surface",
-	color: "button.text", fontSize: "0.8rem", fontWeight: "bold", cursor: "pointer",
+	bottom: "max(1rem, env(safe-area-inset-bottom))", zIndex: 20, minHeight: "44px",
+	paddingInline: "4", borderRadius: "full", background: "home.paper", color: "home.ink", fontWeight: "bold",
 });
 ---
 
 <html lang="ja">
 	<head>
-		<MetaHead title={title} description={description} ogImage={ogImage ?? defaultOgImage} noindex={noindex} />
+		<MetaHead title={title} description={description} ogImage={defaultOgImage} noindex={noindex} />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<!-- フォント: JS でノンブロッキング挿入（レンダリングブロック解消）-->
-		<!-- JS が動く環境の目印（[data-yokan-wait] を最初の描画から隠すため。panda.config.ts） -->
 		<script is:inline>
 			document.documentElement.dataset.js = "";
-		</script>
-		<script is:inline>
-			var _fl = document.createElement("link");
-			_fl.rel = "stylesheet";
-			_fl.href = "https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700&display=swap";
-			document.head.appendChild(_fl);
+			const font = document.createElement("link");
+			font.rel = "stylesheet";
+			font.href = "https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&display=swap";
+			document.head.appendChild(font);
 		</script>
 	</head>
-	<body>
+	<body class={pageStyles}>
 		<a href="#page-content" class={skipStyles}>本文へ移動</a>
-		<!-- 固定背景（動画が未設定なら、最適化した画像を使う） -->
-		{backgroundVideoSrc ? <>
-			<video id="background-video" class={videoBgStyles} src={backgroundVideoSrc} loop muted playsinline preload="none" poster={poster.src} aria-hidden="true" tabindex="-1"></video>
+		{videoSrc && <>
+			<video id="background-video" class={videoStyles} src={videoSrc} loop muted playsinline preload="none" poster={poster?.src} aria-hidden="true" tabindex="-1"></video>
 			<button id="background-toggle" type="button" class={videoToggleStyles} hidden aria-controls="background-video" aria-pressed="false">背景を再生</button>
-		</> : <img class={videoBgStyles} src={poster.src} width="1600" height="900" alt="" aria-hidden="true" fetchpriority="high" />}
+		</>}
+		<FrillDefinitions />
 		<MouseStalker />
-		<div id="page-content" tabindex="-1" class={wrapperStyles}>
+		<SiteHeader />
+		<div id="page-content" tabindex="-1" class={contentStyles}>
 			<slot />
 		</div>
+		<FooterSection />
 	</body>
 </html>
 
 <script>
-	import Lenis from "lenis";
+	const video = document.querySelector<HTMLVideoElement>("#background-video");
+	const toggle = document.querySelector<HTMLButtonElement>("#background-toggle");
 
-	const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-	const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
-	const video = document.getElementById("background-video") as HTMLVideoElement | null;
-	const toggle = document.getElementById("background-toggle") as HTMLButtonElement | null;
-	let videoPausedByUser = false;
-	try { videoPausedByUser = localStorage.getItem("background-paused") === "true"; } catch {}
-	const updateVideoLabel = () => {
-		if (!video || !toggle) return;
-		toggle.textContent = video.paused ? "背景を再生" : "背景を停止";
-		toggle.setAttribute("aria-pressed", String(!video.paused));
-	};
-	video?.addEventListener("play", updateVideoLabel);
-	video?.addEventListener("pause", updateVideoLabel);
-	video?.addEventListener("error", () => { if (toggle) toggle.hidden = true; });
-	if (toggle) toggle.hidden = false;
-	toggle?.addEventListener("click", async () => {
-		if (!video) return;
-		if (video.paused) {
-			try { await video.play(); videoPausedByUser = false; } catch { videoPausedByUser = true; }
-		} else {
-			video.pause(); videoPausedByUser = true;
-		}
-		try { localStorage.setItem("background-paused", String(videoPausedByUser)); } catch {}
-		updateVideoLabel();
-	});
-
-	// スクリプトが動かない場合も本文を読める。動き軽減時は最初から表示する。
-	const observer = new IntersectionObserver((entries) => {
-		for (const entry of entries) {
-			if (entry.isIntersecting) {
-				entry.target.classList.add("is-visible");
-				observer.unobserve(entry.target);
+	if (video && toggle) {
+		const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+		let pausedByUser = false;
+		try { pausedByUser = localStorage.getItem("background-paused") === "true"; } catch {}
+		const updateLabel = () => {
+			toggle.textContent = video.paused ? "背景を再生" : "背景を停止";
+			toggle.setAttribute("aria-pressed", String(!video.paused));
+		};
+		const syncMotion = () => {
+			if (reducedMotion.matches) video.pause();
+			else if (!pausedByUser) void video.play().catch(updateLabel);
+		};
+		toggle.hidden = false;
+		video.addEventListener("play", updateLabel);
+		video.addEventListener("pause", updateLabel);
+		video.addEventListener("error", () => { toggle.hidden = true; });
+		toggle.addEventListener("click", async () => {
+			if (video.paused) {
+				try { await video.play(); pausedByUser = false; } catch { pausedByUser = true; }
+			} else {
+				video.pause();
+				pausedByUser = true;
 			}
-		}
-	}, { threshold: 0.08 });
-	for (const el of document.querySelectorAll("[data-animate]")) observer.observe(el);
-	document.documentElement.dataset.motionReady = "";
-
-	let lenis: Lenis | undefined;
-	let frame = 0;
-	const raf = (time: number) => {
-		if (!lenis) return;
-		lenis.raf(time);
-		frame = requestAnimationFrame(raf);
-	};
-	function syncMotion() {
-		cancelAnimationFrame(frame);
-		lenis?.destroy();
-		lenis = undefined;
-		if (reducedMotion.matches) {
-			video?.pause();
-			for (const el of document.querySelectorAll("[data-animate]")) el.classList.add("is-visible");
-		} else {
-			lenis = new Lenis({ duration: 1.2, easing: (t: number) => Math.min(1, 1.001 - 2 ** (-10 * t)) });
-			frame = requestAnimationFrame(raf);
-			if (!videoPausedByUser && video) void video.play().catch(updateVideoLabel);
-		}
+			try { localStorage.setItem("background-paused", String(pausedByUser)); } catch {}
+			updateLabel();
+		});
+		reducedMotion.addEventListener("change", syncMotion);
+		syncMotion();
 	}
-	reducedMotion.addEventListener("change", syncMotion);
-	syncMotion();
-
-	// 装飾用の水紋はマウス操作時のみ生成する。
-	let lastRipple = 0;
-	function ripple(event: MouseEvent, burst: boolean) {
-		if (reducedMotion.matches || !finePointer.matches) return;
-		if (!burst && Date.now() - lastRipple < 65) return;
-		lastRipple = Date.now();
-		const el = document.createElement("div");
-		el.className = burst ? "cursor-burst" : "cursor-ripple";
-		el.style.left = `${event.clientX}px`;
-		el.style.top = `${event.clientY}px`;
-		document.body.appendChild(el);
-		el.addEventListener("animationend", () => el.remove(), { once: true });
-	}
-	document.addEventListener("mousemove", event => ripple(event, false));
-	document.addEventListener("click", event => { if (event.detail > 0) ripple(event, true); });
-
-	// ハッシュとフォーカスも更新し、キーボードの続きの操作を移動先で行う。
-	document.addEventListener("click", event => {
-		if (!lenis || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-		const link = event.target instanceof Element ? event.target.closest("a") : null;
-		if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
-		const url = new URL(link.href, location.href);
-		if (url.origin !== location.origin || url.pathname !== location.pathname || url.search !== location.search || !url.hash) return;
-		let id: string;
-		try { id = decodeURIComponent(url.hash.slice(1)); } catch { return; }
-		const target = document.getElementById(id);
-		if (!target) return;
-		event.preventDefault();
-		if (location.hash !== url.hash) history.pushState(null, "", url.hash);
-		lenis.scrollTo(target, { onComplete: () => {
-			if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
-			target.focus({ preventScroll: true });
-		} });
-	});
 </script>

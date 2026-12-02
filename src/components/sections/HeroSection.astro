@@ -1,87 +1,108 @@
 ---
+import { Image } from "astro:assets";
 import { css } from "@styled/css";
+import portrait from "../../assets/hero/youkan-stand.webp";
 import { sampleVoiceSrc } from "../../consts/media";
+import Ribbon from "../Ribbon.astro";
 
-const heroStyles = css({
-	minHeight: "100svh",
-	position: "relative",
-	display: "flex",
-	alignItems: "center",
-	justifyContent: "center",
-	flexDirection: "column",
-	textAlign: "center",
+const hero = css({
+	maxWidth: "1240px", marginInline: "auto",
+	paddingInline: { base: "5", md: "8" },
+	paddingTop: { base: "6", md: "8", lg: "10" }, paddingBottom: { base: "2", md: "3" },
+	display: "grid", gridTemplateColumns: { base: "minmax(0, 1fr)", md: "minmax(0, .93fr) minmax(0, 1.07fr)" },
+	alignItems: "center", gap: { base: "5", md: "6" },
 });
-
-const contentStyles = css({
-	position: "relative",
-	zIndex: 1,
-	display: "flex",
-	alignItems: "center",
-	justifyContent: "center",
-	flexDirection: "column",
+const content = css({ textAlign: { base: "center", md: "left" }, paddingBlock: { md: "10" } });
+const role = css({
+	color: "home.accent", fontSize: { base: "xs", md: "sm" }, fontWeight: "bold",
+	letterSpacing: "0.13em",
 });
-
-const titleStyles = css({
-	fontSize: "clamp(3rem, 12vw, 4rem)",
-	fontWeight: "bold",
-	color: "text.primary",
-	marginBottom: "1rem",
-	textShadow: "2px 2px 0px rgba(0,0,0,0.1)",
+const title = css({
+	fontSize: { base: "clamp(3.4rem, 14vw, 5.2rem)", md: "clamp(3.7rem, 8.2vw, 7.2rem)" },
+	color: "home.ink", fontWeight: 900, letterSpacing: "-0.06em", lineHeight: 1.14, marginTop: "2", marginBottom: "3",
 });
-
-const subtitleStyles = css({
-	fontSize: "1.5rem",
-	color: "#555",
-	marginBottom: "2rem",
-	letterSpacing: "0.1em",
+const intro = css({
+	fontSize: { base: "md", md: "lg" }, color: "home.muted", fontWeight: "bold", lineHeight: 1.8,
 });
-
-const voicePlayerStyles = css({
-	marginTop: "2rem",
-	display: "flex",
-	flexDirection: "column",
-	alignItems: "center",
-	gap: "0.5rem",
+const button = css({
+	display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "2.5",
+	minHeight: "48px", paddingInline: { base: "4", md: "5" }, borderRadius: "full",
+	fontWeight: "bold", fontSize: "sm", transition: "background-color 180ms ease, color 180ms ease",
+	background: "home.paper", color: "home.accentHover", border: "1px solid token(colors.home.rose)",
+	_hover: { background: "home.sky" },
 });
-
-const voiceLabelStyles = css({
-	fontSize: "0.8rem",
-	letterSpacing: "0.12em",
-	color: "#888",
+const stage = css({
+	position: "relative", isolation: "isolate", display: "grid", justifyItems: "center",
+	alignItems: "end", height: { base: "clamp(360px, 105vw, 500px)", md: "clamp(440px, 53vw, 610px)" },
+	width: "100%", maxWidth: "38rem", marginInline: "auto",
 });
-
-const voiceButtonStyles = css({
-	display: "flex",
-	alignItems: "center",
-	justifyContent: "center",
-	width: "44px",
-	height: "44px",
-	background: "none",
-	border: "1px solid rgba(100,100,120,0.35)",
-	borderRadius: "50%",
-	color: "#666",
-	// カスタムカーソル（MouseStalker）が全体で cursor: none にしているので、
-	// ここで pointer にすると OS 標準カーソルが割り込んで見えてしまう
-	cursor: "pointer",
-	transition: "border-color 0.2s, color 0.2s",
+const arch = css({
+	position: "absolute", zIndex: -2, inset: { base: "9% 6% 4%", md: "10% 5% 4%" },
+	borderRadius: "50% 50% 21% 21% / 49% 49% 15% 15%",
+	background: "home.sky",
+	boxShadow: "inset 0 0 0 7px token(colors.home.cloud), 0 13px 38px rgba(78,66,121,0.09)",
+	_before: {
+		content: '""', position: "absolute", inset: "12px", borderRadius: "inherit",
+		border: "1px dashed token(colors.home.skyTrim)",
+	},
+});
+const swatch = css({
+	position: "absolute", zIndex: -3, right: "0", bottom: "6%", width: "64%", height: "65%",
+	borderRadius: "49% 46% 38% 32%",
+	backgroundColor: "home.blush",
+	backgroundImage: "linear-gradient(90deg, token(colors.home.rose) 50%, transparent 50%), linear-gradient(token(colors.home.rose) 50%, transparent 50%)",
+	backgroundSize: "42px 42px", opacity: .5, transform: "rotate(12deg)",
+});
+const clouds = css({ position: "absolute", insetInline: 0, bottom: "2%", width: "100%", height: "30%", zIndex: -1 });
+const moon = css({
+	position: "absolute", width: { base: "14%", md: "12%" }, right: "13%", top: { base: "29%", md: "25%" },
+	color: "home.cloud", transform: "rotate(12deg)",
+});
+const stars = css({ position: "absolute", inset: "0", width: "100%", height: "100%", color: "home.accent", opacity: ".58", pointerEvents: "none" });
+const ribbon = css({ position: "absolute", width: { base: "4.9rem", md: "7rem" }, bottom: "3%", left: "3%", transform: "rotate(-14deg)" });
+const image = css({
+	height: "100%", width: "auto", maxWidth: "92%", objectFit: "contain",
+	filter: "drop-shadow(token(shadows.homePortrait))", position: "absolute", bottom: 0,
+	animation: "portraitIn 680ms cubic-bezier(.22,1,.36,1) both",
+	_motionReduce: { animation: "none" },
+});
+const voiceStyles = css({
+	display: "flex", justifyContent: { base: "center", md: "start" }, alignItems: "center",
+	gap: "2", marginTop: "4", fontSize: "sm", color: "home.muted",
 });
 ---
 
-<section id="hero" class={heroStyles}>
-	<div class={contentStyles}>
-		<h1 class={titleStyles}>ようかん</h1>
-		<p class={subtitleStyles}>Dev & VTuber / House Cat</p>
-
-		<!-- サンプルボイス再生プレーヤー（シンプルデザイン） -->
-		{sampleVoiceSrc && <div id="voice-player" class={voicePlayerStyles}>
-			<span class={voiceLabelStyles}>サンプルボイス</span>
-			<button id="voice-play-btn" type="button" aria-label="サンプルボイスを再生" aria-pressed="false" aria-controls="voice-audio" class={voiceButtonStyles}>
-				<svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true">
-					<path d="M0 0 L12 7 L0 14 Z" />
-				</svg>
+<section id="hero" class={hero}>
+	<div class={content}>
+		<p class={role} lang="en">Dev & VTuber / House Cat</p>
+		<h1 class={title}>ようかん</h1>
+		<p class={intro}>声と技術と服の、なんでもやさん。</p>
+		{sampleVoiceSrc && <div class={voiceStyles}>
+			<button id="voice-play-btn" type="button" aria-label="サンプルボイスを再生" aria-pressed="false" aria-controls="voice-audio" class={button}>
+				<svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M0 0 L12 7 L0 14 Z" /></svg>
 			</button>
+			<span>サンプルボイス</span>
 			<audio id="voice-audio" src={sampleVoiceSrc} preload="none"></audio>
 		</div>}
+	</div>
+
+	<div class={stage}>
+		<div class={swatch} aria-hidden="true"></div>
+		<div class={arch} aria-hidden="true"></div>
+		<svg viewBox="0 0 600 155" preserveAspectRatio="none" class={clouds} aria-hidden="true">
+			<path fill="var(--colors-home-cloud)" d="M0 109C0 86 27 73 52 75C53 49 81 35 109 37C114 17 144 8 171 15C197 22 206 47 224 52C278 72 318 85 355 79C386 75 398 37 428 36C444 36 457 46 468 49C483 18 510 14 529 24C550 35 551 63 569 67C587 70 600 85 600 104C600 133 553 155 503 155H92C42 155 0 143 0 109Z" />
+		</svg>
+		<svg viewBox="0 0 72 72" class={moon} aria-hidden="true">
+			<path fill="currentColor" d="M38 5a31 31 0 1 0 28 45A28 28 0 0 1 38 5Z" />
+		</svg>
+		<svg viewBox="0 0 600 600" class={stars} fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+			<path d="M106 202q2 13 13 16-11 3-13 16-2-13-13-16 11-3 13-16Zm381 81q1 9 9 11-8 2-9 11-2-9-9-11 7-2 9-11Z" stroke-width="1.8" />
+			<circle cx="137" cy="265" r="2.5" fill="currentColor" stroke="none" />
+		</svg>
+		<Ribbon class={ribbon} />
+		<Image src={portrait} alt="水色のロリータ衣装を着た家猫ようかんの立ち絵" class={image}
+			width={722} widths={[360, 540, 722]} sizes="(min-width: 768px) 360px, 280px"
+			format="webp" quality={85} loading="eager" fetchpriority="high" />
 	</div>
 
 	<script>
@@ -107,5 +128,4 @@ const voiceButtonStyles = css({
 		}
 	</script>
 
-	<!-- ヒーローから自己紹介へは透明な背景を続ける -->
 </section>

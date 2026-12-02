@@ -25,10 +25,11 @@ const filterBarStyles = css({
 });
 
 const filterButtonStyles = css({
-	padding: "0.45rem 1.4rem",
+	minHeight: "44px",
+	paddingInline: "5",
 	borderRadius: "999px",
 	border: "2px solid white",
-	backgroundColor: "rgba(255,255,255,0.8)",
+	backgroundColor: "home.cloud",
 	color: "button.text",
 	fontFamily: '"Zen Maru Gothic", sans-serif',
 	fontSize: "1rem",
@@ -41,7 +42,8 @@ const filterButtonStyles = css({
 		boxShadow: "0 6px 18px rgba(200,150,200,0.35)",
 	},
 	_pressed: {
-		background: "token(gradients.button)",
+		background: "home.accent",
+		color: "white",
 	},
 	_focusVisible: {
 		outline: "3px solid token(colors.button.icon)",
@@ -59,7 +61,7 @@ const gridStyles = css({
 
 const emptyStyles = css({
 	textAlign: "center",
-	color: "#888",
+	color: "home.muted",
 	fontFamily: '"Zen Maru Gothic", sans-serif',
 	padding: "3rem 0",
 });

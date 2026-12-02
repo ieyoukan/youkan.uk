@@ -1,0 +1,25 @@
+---
+import { css } from "@styled/css";
+
+interface Props {
+	title: string;
+	description?: string;
+	centered?: boolean;
+}
+
+const { title, description, centered = false } = Astro.props;
+const heading = css({
+	marginBottom: "7",
+	"&[data-centered]": { textAlign: "center", paddingInline: "5" },
+});
+const titleStyle = css({
+	fontSize: { base: "2.25rem", md: "3.1rem" }, fontWeight: 900,
+	lineHeight: 1.18, letterSpacing: "-0.04em", textWrap: "balance",
+});
+const lead = css({ fontSize: "md", lineHeight: 1.8, marginTop: "2" });
+---
+
+<div class={heading} data-centered={centered ? "" : undefined}>
+	<h2 class={titleStyle}>{title}</h2>
+	{description && <p class={lead}>{description}</p>}
+</div>

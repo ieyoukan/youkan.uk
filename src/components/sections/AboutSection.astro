@@ -3,228 +3,96 @@ import { getImage } from "astro:assets";
 import { css } from "@styled/css";
 import type { ImageMetadata } from "astro";
 import ActivityHistory from "../about/ActivityHistory.astro";
+import SectionBackground from "../SectionBackground.astro";
+import SectionHeading from "./SectionHeading.astro";
 
-// このセクションは背景なし（透過）で動画が見える。
-// ヒーローの下から続けて表示し、下の大きいフリルは LinksSection が担当する。
-
-// about_photos/ の画像を全部 WebP 化し、全 URL を data-photos に埋めて JS から参照する。
-// ページはビルド時に生成されるため、初期表示のランダム選択もクリック切り替えも JS 側で行う。
-// src は About が画面に近づいた時点で JS が入れる（それまでは灰色の枠だけ）。
-// 表示枠と同じ 3:4 にビルド時に切り抜き、幅違いを srcset で出してブラウザに選ばせる。
+const photoFiles = import.meta.glob<{ default: ImageMetadata }>("../../assets/about_photos/*.{png,jpg,jpeg,webp}", { eager: true });
 const photos = await Promise.all(
-	Object.values(
-		import.meta.glob<{ default: ImageMetadata }>("../../assets/about_photos/*.{png,jpg,jpeg,webp}", {
-			eager: true,
-		}),
-	).map(async (mod) => {
+	Object.entries(photoFiles).map(async ([path, { default: source }]) => {
 		const image = await getImage({
-			src: mod.default,
-			format: "webp",
-			quality: 85,
-			width: 720,
-			height: 960,
-			fit: "cover",
-			widths: [360, 540, 720, 960],
+			src: source, format: "webp", quality: 85, width: 720, height: 900,
+			fit: "cover", widths: [360, 540, 720, 960],
 		});
-		return { src: image.src, srcset: image.srcSet.attribute };
+		return { src: image.src, srcset: image.srcSet.attribute, featured: path.includes("2026-02-02") };
 	}),
 );
-// 表示幅: スマホは 1 列（section 余白 2rem×2 + ポラロイド余白 1rem×2）、md 以上は 2 列（max 1000px, gap 4rem）
-const photoSizes = "(min-width: 768px) min(448px, calc(50vw - 6rem)), calc(100vw - 6rem)";
+const initialIndex = Math.max(0, photos.findIndex((photo) => photo.featured));
+const initialPhoto = photos[initialIndex];
+const sizes = "(min-width: 768px) 340px, min(340px, calc(100vw - 3.75rem))";
 
-const sectionStyles = css({
-	minHeight: "100vh",
-	paddingTop: "20",
-	paddingInline: "8",
-	// 下のセクションから立ち上がる大きいフリル（95px）に内容が重ならない余白。
-	paddingBottom: "32",
-	display: "flex",
-	alignItems: "center",
-	justifyContent: "center",
-	position: "relative",
-	zIndex: 1,
-	// background なし: 動画がそのまま透けて見える
+const layout = css({
+	display: "grid", gridTemplateColumns: { base: "minmax(0, 1fr)", md: "minmax(0, 0.92fr) minmax(0, 1.08fr)" },
+	alignItems: "center", justifyItems: "center", gap: { base: "9", md: "12", lg: "20" },
+	maxWidth: "1050px", marginInline: "auto", paddingInline: { base: "5", md: "8" },
+	paddingTop: { base: "8", md: "12" }, paddingBottom: { base: "14", md: "20" },
 });
-
-const containerGrid = css({
-	display: "grid",
-	gridTemplateColumns: "minmax(0, 1fr)",
-	gap: "4rem",
-	maxWidth: "1000px",
-	width: "100%",
-	alignItems: "center",
-	md: {
-		gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+const print = css({
+	position: "relative", width: "100%", maxWidth: "360px", padding: "2.5",
+	background: "home.cloud", borderRadius: "lg", boxShadow: "homeFrame",
+	transform: { base: "none", md: "rotate(-3deg)" },
+	_before: {
+		content: '""', position: "absolute", width: "3rem", height: "4.25rem", top: "-.9rem", right: "1.25rem",
+		background: "home.rose", opacity: 0.8, transform: "rotate(24deg)",
+		clipPath: "polygon(0 4%, 100% 0, 98% 98%, 1% 100%)", pointerEvents: "none",
 	},
 });
-
-// ポラロイド風写真カード（クリックで写真が切り替わるので button）
-const polaroidStyles = css({
-	display: "block",
-	width: "100%",
-	border: "none",
-	font: "inherit",
-	color: "inherit",
-	// カスタムカーソル（MouseStalker）が全体で cursor: none にしているので、
-	// ここで pointer にすると OS 標準カーソルが割り込んで見えてしまう
-	cursor: "none",
-	backgroundColor: "white",
-	padding: "1rem 1rem 3rem 1rem",
-	boxShadow: "0 4px 15px rgba(0,0,0,0.1)",
-	transform: "rotate(-3deg)",
-	transition: "transform 0.3s ease",
-	_hover: {
-		transform: "rotate(0deg) scale(1.02)",
-		boxShadow: "0 8px 25px rgba(0,0,0,0.15)",
-	},
-	// 切り替え演出（data-state は下の script が付け外しする）
-	"&[data-state=falling]": {
-		animation: "polaroidFall 0.18s cubic-bezier(0.55, 0, 0.9, 0.4) forwards",
-		pointerEvents: "none",
-	},
-	"&[data-state=dropping]": {
-		animation: "polaroidDrop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both",
-		pointerEvents: "none",
-	},
+const photoStyle = css({
+	display: "block", width: "100%", height: "auto", aspectRatio: "4/5",
+	objectFit: "cover", background: "home.sky", borderRadius: "md",
 });
-
-const polaroidImage = css({
-	display: "block",
-	width: "100%",
-	height: "auto",
-	aspectRatio: "3/4",
-	objectFit: "cover",
-	backgroundColor: "#ddd",
-	marginBottom: "1rem",
+const caption = css({
+	display: "flex", justifyContent: "space-between", flexWrap: "wrap", alignItems: "center",
+	rowGap: "1", columnGap: "3", paddingTop: "2", paddingInline: "1", color: "home.muted", fontSize: "sm", fontWeight: "bold",
 });
-
-const infoStyles = css({
-	minWidth: 0,
-	display: "flex",
-	flexDirection: "column",
-	gap: "1.5rem",
+const nextPhoto = css({
+	display: "inline-flex", alignItems: "center", gap: "1", minHeight: "44px",
+	paddingInline: "2.5", borderRadius: "full", color: "home.accentHover", background: "home.frost",
+	_hover: { background: "home.sky" },
 });
-
-// 少し傾けた自己紹介カード
-const bioStyles = css({
-	fontSize: "1.2rem",
-	lineHeight: "1.8",
-	transform: "rotate(1deg)",
-	backgroundColor: "white",
-	padding: "2rem",
-	borderRadius: "20px",
-	boxShadow: "2px 2px 0px rgba(0,0,0,0.05)",
-	border: "2px dashed #e0e0e0",
-});
+const info = css({ width: "100%", minWidth: 0, maxWidth: "32rem" });
+const bio = css({ fontSize: { base: "md", md: "lg" }, lineHeight: 1.9, marginBottom: "6" });
 ---
 
-<!-- data-animate: セクション全体がスクロール時にフェードイン -->
-<section id="about" aria-label="自己紹介" class={sectionStyles} data-animate>
-	<div class={containerGrid}>
-		<!-- 左: ポラロイド写真 -->
-		<button
-			type="button"
-			id="about-polaroid"
-			class={polaroidStyles}
-			aria-label="別の写真を見る"
-			data-photos={JSON.stringify(photos)}
-		>
-			<img alt="" class={polaroidImage} decoding="async" sizes={photoSizes} />
-			<div
-				class={css({
-					textAlign: "center",
-					fontFamily: '"Zen Maru Gothic", sans-serif',
-					fontWeight: "bold",
-				})}
-			>
-				#家猫ようかん #ぷぷりえ
-			</div>
-		</button>
-
-		<!-- 右: 自己紹介 -->
-		<div class={infoStyles}>
-			<div class={bioStyles}>
-				<p>ようかんです。</p>
-				<p>なんでもやさんです！</p>
-				<p>声の話も技術の話(web,インフラ,vrトラッカー)も服も</p>
-				<p>おうちで寝るのが好き</p>
+<SectionBackground id="about" variant="frost" overlap={false}>
+	<div class={layout}>
+		<div class={info}>
+			<SectionHeading title="自己紹介" />
+			<div class={bio}>
+				<p>ようかんです。なんでもやさんです！</p>
+				<p>声の話も、技術の話（Web・インフラ・VRトラッカー）も、服も。</p>
+				<p>おうちで寝るのが好き。</p>
 			</div>
 			<ActivityHistory />
 		</div>
+		{initialPhoto && (
+			<figure class={print} id="about-polaroid" data-photos={JSON.stringify(photos)} data-initial={initialIndex}>
+				<img src={initialPhoto.src} srcset={initialPhoto.srcset} alt="VRChatでのようかんの写真" class={photoStyle}
+					width="720" height="900" loading="lazy" decoding="async" sizes={sizes} />
+				<figcaption class={caption}>
+					<span>#家猫ようかん #ぷぷりえ</span>
+					<button type="button" class={nextPhoto} hidden>別の写真を見る <span aria-hidden="true">↻</span></button>
+					<span class={css({ srOnly: true })} role="status"></span>
+				</figcaption>
+			</figure>
+		)}
 	</div>
-</section>
+</SectionBackground>
 
 <script>
-	const polaroid = document.getElementById("about-polaroid");
-	const photoImg = polaroid?.querySelector("img");
+	const print = document.querySelector<HTMLElement>("#about-polaroid");
+	const photo = print?.querySelector("img");
+	const next = print?.querySelector("button");
+	const status = print?.querySelector<HTMLElement>("[role=status]");
 
-	if (polaroid && photoImg) {
-		type Photo = { src: string; srcset: string };
-		const photos: Photo[] = JSON.parse(polaroid.dataset.photos ?? "[]");
-		let current: Photo | undefined;
-		const pickOther = () => {
-			const candidates = photos.filter((photo) => photo !== current);
-			return candidates[Math.floor(Math.random() * candidates.length)];
-		};
-		const show = (photo: Photo) => {
-			current = photo;
-			photoImg.srcset = photo.srcset;
-			photoImg.src = photo.src;
-		};
-
-		// 選ばれた写真だけ読み込み、切り替えるまでは他の写真を取得しない。
-		// sizes・srcset を表示用 img と揃えて、実際に表示されるのと同じ幅の画像を読む
-		const decoded = new Map<Photo, Promise<void>>();
-		const load = (photo: Photo) => {
-			let p = decoded.get(photo);
-			if (!p) {
-				const img = new Image();
-				img.sizes = photoImg.sizes;
-				img.srcset = photo.srcset;
-				img.src = photo.src;
-				p = img.decode().catch(() => {});
-				decoded.set(photo, p);
-			}
-			return p;
-		};
-
-		// About が近づいたら表示する 1 枚だけを読み込む。
-		const observer = new IntersectionObserver(
-			(entries) => {
-				if (!entries.some((entry) => entry.isIntersecting)) return;
-				observer.disconnect();
-
-				show(photos[Math.floor(Math.random() * photos.length)]);
-				photoImg.alt = "ようかんの写真";
-			},
-			{ rootMargin: "100% 0px" },
-		);
-		observer.observe(polaroid);
-
-		const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-		const animationDone = () =>
-			new Promise<void>((resolve) => polaroid.addEventListener("animationend", () => resolve(), { once: true }));
-		let busy = false;
-
-		polaroid.addEventListener("click", async () => {
-			if (busy) return;
-			const next = pickOther();
-			if (!next) return;
-
-			if (reduceMotion.matches) {
-				show(next);
-				return;
-			}
-
-			// 落ちるアニメーションと画像の読み込みを同時に進める
-			busy = true;
-			polaroid.dataset.state = "falling";
-			await Promise.all([animationDone(), load(next)]);
-			show(next);
-			polaroid.dataset.state = "dropping";
-			await animationDone();
-			delete polaroid.dataset.state;
-			busy = false;
+	if (print && photo && next && status) {
+		const photos: { src: string; srcset: string }[] = JSON.parse(print.dataset.photos ?? "[]");
+		let index = Number(print.dataset.initial);
+		next.hidden = photos.length < 2;
+		next.addEventListener("click", () => {
+			index = (index + 1) % photos.length;
+			photo.srcset = photos[index].srcset;
+			photo.src = photos[index].src;
+			status.textContent = `写真 ${index + 1} / ${photos.length}`;
 		});
 	}
 </script>

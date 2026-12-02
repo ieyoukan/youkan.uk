@@ -110,3 +110,27 @@ export const RIBBON_BLUE_DEEP = "#5fa9d6";
 // ===== フッター =====
 /** フッターの色（サーバーセクションより少し明るい紫紺。波の形が見えるように） */
 export const FOOTER_BG = "#262040";
+
+// ===== ようかんのおうち =====
+export const HOME_COLORS = {
+	ink: "#35304e",
+	muted: "#625875",
+	accent: "#62508b",
+	accentHover: "#503c79",
+	paper: "#fffafd",
+	blush: "#f9edf6",
+	frost: "#f4f7ff",
+	sky: "#dceafb",
+	skyTrim: "#b2c9e7",
+	rose: "#efd9ed",
+	stitch: "#beafd5",
+	cloud: "#fefcff",
+	footer: "#e4dff6",
+} as const;
+
+export const HOME_BACKGROUND =
+	`linear-gradient(168deg, ${HOME_COLORS.blush} 0%, ${HOME_COLORS.paper} 22%, ${SECTION_LIGHT_TOP} 43%, ${SECTION_LIGHT_BOT} 100%)`;
+export const HOME_HEADER_BACKGROUND =
+	`linear-gradient(105deg, ${HOME_COLORS.frost}, ${HOME_COLORS.cloud} 50%, ${HOME_COLORS.blush})`;
+export const HOME_PORTRAIT_SHADOW = "0 12px 14px rgba(60,80,130,0.23)";
+export const HOME_FRAME_SHADOW = "0 14px 36px rgba(68,55,110,0.12)";

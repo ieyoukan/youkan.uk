@@ -10,6 +10,11 @@ import {
 	GOODS_HOVER_SHADOW,
 	GOODS_SHADOW,
 	GOODS_SURFACE,
+	HOME_BACKGROUND,
+	HOME_COLORS,
+	HOME_FRAME_SHADOW,
+	HOME_HEADER_BACKGROUND,
+	HOME_PORTRAIT_SHADOW,
 	HISTORY_ACCENT,
 	HISTORY_BORDER,
 	HISTORY_LINE,
@@ -63,11 +68,16 @@ export default defineConfig({
 					history: { value: HISTORY_SHADOW },
 					goods: { value: GOODS_SHADOW },
 					goodsHover: { value: GOODS_HOVER_SHADOW },
+					homeFrame: { value: HOME_FRAME_SHADOW },
+					homePortrait: { value: HOME_PORTRAIT_SHADOW },
 				},
 				gradients: {
 					button: { value: BUTTON_BG },
+					home: { value: HOME_BACKGROUND },
+					homeHeader: { value: HOME_HEADER_BACKGROUND },
 				},
 				colors: {
+					home: Object.fromEntries(Object.entries(HOME_COLORS).map(([key, value]) => [key, { value }])),
 					history: {
 						surface: { value: HISTORY_SURFACE },
 						border: { value: HISTORY_BORDER },
@@ -109,6 +119,10 @@ export default defineConfig({
 				},
 			},
 			keyframes: {
+				portraitIn: {
+					from: { transform: "translateY(12px)" },
+					to: { transform: "translateY(0)" },
+				},
 				waterDrop: {
 					"0%": { transform: "translate(-50%, -50%) scale(0.2)", opacity: "0.6" },
 					"100%": { transform: "translate(-50%, -50%) scale(4)", opacity: "0" },
@@ -116,28 +130,6 @@ export default defineConfig({
 				burstOut: {
 					"0%": { transform: "translate(-50%, -50%) scale(0.2)", opacity: "1" },
 					"100%": { transform: "translate(-50%, -50%) scale(2.5)", opacity: "0" },
-				},
-				// About のポラロイド: クリックで下へ落ちる
-				polaroidFall: {
-					"0%":   { transform: "rotate(-3deg)", opacity: "1" },
-					"100%": { transform: "translateY(70vh) rotate(20deg)", opacity: "0" },
-				},
-				// About のポラロイド: 上から新しいカードがふわっと降りてくる
-				polaroidDrop: {
-					"0%":   { transform: "translateY(-70vh) rotate(-16deg)", opacity: "0" },
-					"55%":  { transform: "translateY(12px) rotate(-1deg)", opacity: "1" },
-					"78%":  { transform: "translateY(-6px) rotate(-4deg)" },
-					"100%": { transform: "rotate(-3deg)", opacity: "1" },
-				},
-				// フッターの波・雲: タイル 1 枚分（--wave-w）横に流すとつなぎ目なくループする
-				footerWave: {
-					from: { transform: "translateX(0)" },
-					to:   { transform: "translateX(calc(-1 * var(--wave-w)))" },
-				},
-				// 戻るボタンの矢印がぴょこぴょこ動く
-				backArrowHop: {
-					"0%, 100%": { transform: "translateX(0)" },
-					"50%":      { transform: "translateX(-4px)" },
 				},
 			},
 		},
@@ -148,24 +140,13 @@ export default defineConfig({
 			backgroundColor: "transparent", color: "text.primary", fontFamily: "body",
 			minHeight: "100vh", margin: 0,
 		},
-		body: { overflowX: "clip" },
+		body: { overflowX: "clip", wordBreak: "auto-phrase" },
 		html: { overflowX: "clip" },
 		"html:not([data-cursor-active]) :is(a, button, [role=button])": { cursor: "pointer !important" },
 		":where(a, button, input, select, textarea, [tabindex]):focus-visible": {
 			outline: "3px solid token(colors.button.text)", outlineOffset: "4px",
 		},
 		"[data-cursor-active], [data-cursor-active] *": { cursor: "none !important" },
-		"[data-cursor-active] #cursor-image": { display: "block" },
-		"[data-animate]": { opacity: 1 },
-		"[data-motion-ready] [data-animate]": {
-			opacity: 0,
-			transition: "opacity 1s cubic-bezier(0.16, 1, 0.3, 1), transform 1.3s cubic-bezier(0.16, 1, 0.3, 1)",
-			transitionDelay: "var(--stagger, 0s)",
-		},
-		"[data-motion-ready] [data-animate]:not([data-dir])": { transform: "translateY(52px)" },
-		"[data-motion-ready] [data-animate][data-dir=left]": { transform: "translateX(-80px)" },
-		"[data-motion-ready] [data-animate][data-dir=right]": { transform: "translateX(80px)" },
-		"[data-motion-ready] [data-animate].is-visible": { opacity: 1, transform: "none" },
 		".cursor-ripple, .cursor-burst": {
 			position: "fixed", pointerEvents: "none", borderRadius: "50%",
 		},
@@ -177,12 +158,14 @@ export default defineConfig({
 			zIndex: 9998, width: "28px", height: "28px", border: "2px solid token(colors.cursor.burst)",
 			animation: "burstOut 0.45s ease-out forwards",
 		},
+		"@media (prefers-reduced-motion: no-preference)": {
+			html: { scrollBehavior: "smooth" },
+		},
 		"@media (prefers-reduced-motion: reduce)": {
 			"*, *::before, *::after": {
 				animationDuration: "0.01ms !important", animationIterationCount: "1 !important",
 				transitionDuration: "0.01ms !important", scrollBehavior: "auto !important",
 			},
-			"[data-motion-ready] [data-animate]": { opacity: "1 !important", transform: "none !important" },
 		},
 		// ようかんの切り分けが始まるまで隠す（JS が味を決めて演出を始めるときに外す）
 		"[data-js] [data-yokan-wait]": { visibility: "hidden" },

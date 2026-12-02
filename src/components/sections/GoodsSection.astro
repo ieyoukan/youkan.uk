@@ -4,18 +4,17 @@ import { getGoods } from "../../lib/goods";
 import GoodsCard from "../goods/GoodsCard.astro";
 import SectionBackground from "../SectionBackground.astro";
 
+import SectionHeading from "./SectionHeading.astro";
+
 const goods = await getGoods();
 
 const innerStyles = css({
 	position: "relative",
-	paddingTop: "36",
-	paddingBottom: "24",
+	paddingTop: { base: "8", md: "10" }, paddingBottom: { base: "14", md: "16" },
+	maxWidth: "1200px",
+	marginInline: "auto",
 	fontFamily: "body",
 });
-
-const headerStyles = css({ textAlign: "center", marginBottom: "10", paddingInline: "6" });
-const titleStyles = css({ fontSize: "2.5rem", fontWeight: "bold", color: "text.primary", marginBottom: "2" });
-const subtitleStyles = css({ fontSize: "md", color: "text.secondary" });
 
 // 横スクロールのトラック（カードが少なくて収まるときは中央に寄せる）
 const trackStyles = css({
@@ -23,7 +22,7 @@ const trackStyles = css({
 	alignItems: "stretch",
 	gap: "6",
 	overflowX: "auto",
-	paddingBlock: "2 6",
+	paddingTop: "2", paddingBottom: "6",
 	paddingInline: { base: "6", md: "10" },
 	scrollPaddingInline: { base: "6", md: "10" },
 	scrollSnapType: "x mandatory",
@@ -53,8 +52,8 @@ const arrowStyles = css({
 	height: "2.75rem",
 	borderRadius: "full",
 	border: "2px solid white",
-	backgroundGradient: "button",
-	color: "button.text",
+	backgroundColor: "home.paper",
+	color: "home.accentHover",
 	fontSize: "lg",
 	fontWeight: "bold",
 	cursor: "pointer",
@@ -76,7 +75,7 @@ const moreStyles = css({
 	backgroundColor: "goods.surface",
 	border: "2px dashed",
 	borderColor: "goods.border",
-	color: "button.text",
+	color: "home.accentHover",
 	fontWeight: "bold",
 	textDecoration: "none",
 	transition: "transform 0.2s ease",
@@ -85,12 +84,9 @@ const moreStyles = css({
 });
 ---
 
-<SectionBackground id="goods">
+<SectionBackground id="goods" variant="blush">
 	<div class={innerStyles}>
-		<div class={headerStyles}>
-			<h2 class={titleStyles}>物販</h2>
-			<p class={subtitleStyles}>歌ったCDと、つくった衣装や3D小物</p>
-		</div>
+		<SectionHeading title="物販" description="歌ったCDと、つくった衣装や3D小物" centered />
 		<ul class={trackStyles} data-goods-track>
 			{goods.map((item) => <li><GoodsCard item={item} /></li>)}
 		</ul>

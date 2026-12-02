@@ -1,14 +1,11 @@
 ---
-import Moon from "../components/Moon.astro";
 import AboutSection from "../components/sections/AboutSection.astro";
-import FooterSection from "../components/sections/FooterSection.astro";
 import GoodsSection from "../components/sections/GoodsSection.astro";
 import HeroSection from "../components/sections/HeroSection.astro";
 import IllustSection from "../components/sections/IllustSection.astro";
 import LinksSection from "../components/sections/LinksSection.astro";
 import ServerSection from "../components/sections/ServerSection.astro";
 import WorksSection from "../components/sections/WorksSection.astro";
-import TeaCup from "../components/TeaCup.astro";
 import GlobalLayout from "../layouts/Layout.astro";
 
 // ビルド時に生成する。Cloudflare では実行時に sharp が使えないため、
@@ -16,19 +13,17 @@ import GlobalLayout from "../layouts/Layout.astro";
 export const prerender = true;
 ---
 
-<GlobalLayout>
-	<Moon />
-	<TeaCup />
-
+<!-- kawaii-design: 天使ロリータの立ち絵が主役のゆめかわ。水色の窓、ピンクの空、
+     衣装由来のフリルをセクション間の大きな曲線に沿わせ、ちびキャラをヘッダーとカーソルに使う。
+     Zen Maru Gothic と丸みのある形でつなぐ。フリルはスクロールやカーソルに反応する。 -->
+<GlobalLayout title="ようかんのおうち">
 	<main>
 		<HeroSection />
 		<AboutSection />
-		<LinksSection />
-		<GoodsSection />
 		<WorksSection />
+		<GoodsSection />
 		<IllustSection />
 		<ServerSection />
+		<LinksSection />
 	</main>
-
-	<FooterSection />
 </GlobalLayout>

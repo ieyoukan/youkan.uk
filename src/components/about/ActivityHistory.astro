@@ -23,14 +23,14 @@ const summaryStyles = css({
 	padding: { base: "4", md: "5" },
 	listStyle: "none",
 	borderRadius: "2xl",
-	cursor: "none",
+	cursor: "pointer",
 	"&::-webkit-details-marker": { display: "none" },
 	_hover: { backgroundColor: "section.lightTop" },
 	_focusVisible: { outline: "3px solid", outlineColor: "history.accent", outlineOffset: "-3px" },
 });
 
 const headingStyles = css({ fontSize: "md", fontWeight: "bold", lineHeight: "1.6" });
-const hintStyles = css({ fontSize: "xs", color: "text.secondary", lineHeight: "1.8" });
+const hintStyles = css({ fontSize: "sm", color: "text.secondary", lineHeight: "1.8" });
 const toggleStyles = css({
 	display: "flex",
 	alignItems: "center",
@@ -38,7 +38,7 @@ const toggleStyles = css({
 	flexShrink: 0,
 	marginLeft: "auto",
 	fontSize: "xs",
-	color: "history.accent",
+	color: "home.accentHover",
 });
 const chevronStyles = css({
 	transition: "transform 0.3s ease",
@@ -90,14 +90,14 @@ const entryStyles = css({
 		borderColor: "history.surface",
 	},
 });
-const dateStyles = css({ fontSize: "xs", color: "history.accent", fontWeight: "bold", letterSpacing: "0.04em" });
+const dateStyles = css({ fontSize: "xs", color: "home.accentHover", fontWeight: "bold", letterSpacing: "0.04em" });
 const titleStyles = css({ fontSize: "sm", fontWeight: "bold", lineHeight: "1.8", marginTop: "1" });
 const descriptionStyles = css({ fontSize: "xs", color: "text.secondary", lineHeight: "1.9", marginTop: "1" });
 const linkStyles = css({
 	display: "inline-block",
 	fontSize: "xs",
 	fontWeight: "bold",
-	color: "history.accent",
+	color: "home.accentHover",
 	textDecoration: "underline",
 	textDecorationStyle: "dotted",
 	textUnderlineOffset: "4px",
@@ -121,7 +121,7 @@ const linkStyles = css({
 		</span>
 	</summary>
 	<p class={scrollHintStyles}>スクロールして、これまでのきろくをたどる ↓</p>
-	<div class={scrollStyles} role="region" aria-label="活動の年表" tabindex="0" data-lenis-prevent>
+	<div class={scrollStyles} role="region" aria-label="活動の年表" tabindex="0">
 		<ol class={listStyles} aria-label="活動のきろく（古い順）">
 			{history.map((entry) => (
 				<li class={entryStyles}>

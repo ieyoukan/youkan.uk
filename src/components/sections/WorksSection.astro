@@ -1,108 +1,38 @@
 ---
 import { type CollectionEntry, getCollection } from "astro:content";
-import { css, cx } from "@styled/css";
+import { css } from "@styled/css";
 import SectionBackground from "../SectionBackground.astro";
 import WorkCard from "../works/WorkCard.astro";
-import YokanSlicerParts from "../works/YokanSlicerParts.astro";
+import SectionHeading from "./SectionHeading.astro";
 
 const allWorks = (await getCollection("works")).sort(
 	(a: CollectionEntry<"works">, b: CollectionEntry<"works">) => a.data.order - b.data.order,
 );
-// 基本は 3 つ。6 つ並べられる広い画面では、右の画面端からも別のようかんを出して 3 つ足す
-const previewWorks = allWorks.slice(0, 6);
+const previewWorks = allWorks.slice(0, 3);
 
 const innerStyles = css({
-	padding: "9rem 0 6rem",
-	zIndex: 1,
+	maxWidth: "1200px", marginInline: "auto", paddingBlock: { base: "14", md: "20" }, paddingInline: { base: "5", md: "8" },
 });
-
-const headerStyles = css({
-	textAlign: "center",
-	marginBottom: "3rem",
-	padding: "0 2rem",
+const cardGrid = css({
+	display: "grid", gridTemplateColumns: { base: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" },
+	alignItems: "start", columnGap: "5", rowGap: "7",
 });
-
-const titleStyles = css({
-	fontSize: "2.5rem",
-	fontWeight: "bold",
-	color: "#4a4a4a",
-	fontFamily: '"Zen Maru Gothic", sans-serif',
-	marginBottom: "0.5rem",
-});
-
-const subtitleStyles = css({
-	fontSize: "1rem",
-	color: "#888",
-	fontFamily: '"Zen Maru Gothic", sans-serif',
-});
-
-// 横スクロールトラック（切り分けの糸を絶対配置するため relative）
-const scrollTrackStyles = css({
-	position: "relative",
-	display: "flex",
-	alignItems: "flex-start",
-	// 3 枚・6 枚とも収まる幅では中央へ。はみ出す場合は先頭を隠さず横スクロールする。
-	justifyContent: "safe center",
-	overflowX: "auto",
-	gap: "2rem",
-	padding: "0.5rem 2.5rem 2rem",
-	scrollPaddingInline: "2.5rem",
-	scrollSnapType: "x mandatory",
-	scrollbarWidth: "none",
-	"&::-webkit-scrollbar": { display: "none" },
-});
-
-// 各カードラッパー
-const cardWrapStyles = css({
-	flex: { base: "0 0 260px", md: "0 0 340px" },
-	scrollSnapAlign: "start",
-});
-
-// 4 つ目以降は 6 つ並ぶ広さのときだけ出す
-const extraCardStyles = css({
-	display: "none",
-	"@media (min-width: 2280px)": { display: "block" },
-});
+const card = css({ background: "home.cloud", borderRadius: "3xl", padding: "2", paddingBottom: "5" });
 
 const moreButtonStyles = css({
-	display: "inline-flex",
-	alignItems: "center",
-	gap: "0.5rem",
-	marginTop: "3rem",
-	padding: "0.75rem 2.5rem",
-	borderRadius: "999px",
-	background: "linear-gradient(135deg, rgba(255,182,213,0.9), rgba(180,220,255,0.9))",
-	color: "#5a3a5a",
-	fontWeight: "bold",
-	fontFamily: '"Zen Maru Gothic", sans-serif',
-	fontSize: "1rem",
-	textDecoration: "none",
-	boxShadow: "0 4px 16px rgba(200,150,200,0.25)",
-	transition: "transform 0.2s ease, box-shadow 0.2s ease",
-	_hover: {
-		transform: "translateY(-2px)",
-		boxShadow: "0 8px 24px rgba(200,150,200,0.4)",
-	},
+	display: "inline-flex", alignItems: "center", gap: "2", minHeight: "48px",
+	paddingInline: "5", borderRadius: "full", background: "home.accent", color: "white",
+	fontSize: "sm", fontWeight: "bold", _hover: { background: "home.accentHover" },
 });
-
-const footerStyles = css({
-	textAlign: "center",
-	padding: "0 2rem",
-	marginTop: "0.5rem",
-});
+const footerStyles = css({ textAlign: "center", marginTop: "7" });
 ---
 
 <SectionBackground id="works">
 	<div class={innerStyles}>
-		<div class={headerStyles} data-animate>
-			<h2 class={titleStyles}>作品</h2>
-			<p class={subtitleStyles}>つくったもの</p>
-		</div>
-
-		<!-- 本棚: 画面の端から続くようかんを端で 1 切れずつ切って並べる（src/lib/yokanCut.ts） -->
-		<div class={scrollTrackStyles} data-yokan-track data-yokan-wait data-flavor="azuki">
+		<SectionHeading title="作品" description="WebアプリやVRChat向けのツールをつくっています。" />
+		<div class={cardGrid}>
 			{previewWorks.map((work: CollectionEntry<"works">, i: number) => (
-				<div class={i < 3 ? cardWrapStyles : cx(cardWrapStyles, extraCardStyles)} data-yokan-card>
+				<div class={card} data-flavor={i === 1 ? "mint" : "azuki"}>
 					<WorkCard
 						href={`/works/${work.id}`}
 						title={work.data.title}
@@ -114,61 +44,11 @@ const footerStyles = css({
 				</div>
 			))}
 		</div>
-		<YokanSlicerParts />
 
 		<div class={footerStyles}>
 			<a href="/works" class={moreButtonStyles}>
-				もっと見る →
+				作品一覧 <span aria-hidden="true">→</span>
 			</a>
 		</div>
 	</div>
 </SectionBackground>
-
-<script>
-	import type { YokanFlavor } from "@consts/theme";
-	import { randomFlavor } from "../../lib/yokan";
-	import { playYokanSlicer } from "../../lib/yokanCut";
-
-	const track = document.querySelector<HTMLElement>("[data-yokan-track]");
-	const loafTemplate = document.querySelector<HTMLElement>("[data-yokan-loaf-template]");
-	const threadTemplate = document.querySelector<HTMLElement>("[data-yokan-thread]");
-
-	if (track && loafTemplate && threadTemplate) {
-		// 表示されているカード（6 つ並ぶ広さなら 6、そうでなければ 3）
-		const cards = [...track.querySelectorAll<HTMLElement>("[data-yokan-card]")].filter((c) => c.offsetParent !== null);
-		// 6 つなら左右 2 本のようかんに分ける（左から 3 つ・右から 3 つ、別の味）
-		const groups = cards.length >= 6 ? [cards.slice(0, 3), cards.slice(3)] : [cards];
-		let flavor: YokanFlavor | undefined;
-		const flavors = groups.map(() => {
-			flavor = randomFlavor(flavor);
-			return flavor;
-		});
-		groups.forEach((group, i) => {
-			for (const card of group) card.dataset.flavor = flavors[i];
-		});
-
-		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-			delete track.dataset.yokanWait;
-		} else {
-			const observer = new IntersectionObserver(
-				(entries) => {
-					if (!entries.some((e) => e.isIntersecting)) return;
-					observer.disconnect();
-					groups.forEach((group, i) => {
-						playYokanSlicer({
-							loafTemplate,
-							host: track,
-							cards: group,
-							threadTemplate,
-							dir: i === 0 ? 1 : -1,
-							flavor: flavors[i],
-							waiting: [track],
-						});
-					});
-				},
-				{ threshold: 0.25 },
-			);
-			observer.observe(track);
-		}
-	}
-</script>

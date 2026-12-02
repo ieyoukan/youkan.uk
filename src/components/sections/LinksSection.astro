@@ -1,308 +1,81 @@
 ---
 import { getImage } from "astro:assets";
 import { type SocialLink, socialLinks } from "@consts/links";
-import { css, cx } from "@styled/css";
+import { css } from "@styled/css";
 import LinkIcon from "../LinkIcon.astro";
 import SectionBackground from "../SectionBackground.astro";
+import SectionHeading from "./SectionHeading.astro";
 
-// --- OGP画像取得（SSR） ---
-function extractOgImage(html: string): string | null {
-	let m = html.match(
-		/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
-	);
-	if (m?.[1]) return m[1];
-	m = html.match(
-		/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i,
-	);
-	return m?.[1] ?? null;
-}
-
-// OGP 画像はビルド時に取得して WebP 化し、カードの表示幅に合わせた srcset を出す（元画像は 849px など大きい）。
-// sizes はグリッド（max 900px・左右 2rem・2 / sm 3 / md 4 列・gap 1rem）から計算
-const ogpSizes =
-	"(min-width: 964px) 213px, (min-width: 768px) calc((100vw - 7rem) / 4), (min-width: 640px) calc((100vw - 6rem) / 3), calc((100vw - 5rem) / 2)";
-const ogpImages: Record<string, { src: string; srcset: string } | null> = {};
+const ogpImages: Record<string, string> = {};
 await Promise.all(
 	socialLinks
 		.filter((l) => l.icon === "ogp")
 		.map(async (link) => {
 			try {
-				const controller = new AbortController();
-				const tid = setTimeout(() => controller.abort(), 3000);
 				const res = await fetch(link.url, {
-					signal: controller.signal,
+					signal: AbortSignal.timeout(3000),
 					headers: { "User-Agent": "facebookexternalhit/1.1" },
 				});
-				clearTimeout(tid);
-				const url = extractOgImage(await res.text());
-				if (!url) {
-					ogpImages[link.url] = null;
-					return;
-				}
+				if (!res.ok) return;
+				const html = await res.text();
+				const meta = html.match(/<meta[^>]+property=["']og:image["'][^>]*>/i)?.[0];
+				const url = meta?.match(/content=["']([^"']+)["']/i)?.[1];
+				if (!url) return;
+
 				const image = await getImage({
-					src: new URL(url, link.url).href,
-					inferSize: true,
-					format: "webp",
-					quality: 85,
-					widths: [240, 480, 720],
+					src: new URL(url, link.url).href, inferSize: true,
+					format: "webp", quality: 85, width: 120, height: 120, fit: "cover",
 				});
-				ogpImages[link.url] = { src: image.src, srcset: image.srcSet.attribute };
+				ogpImages[link.url] = image.src;
 			} catch {
-				ogpImages[link.url] = null;
+				// リンクは OGP 画像がなくても表示する。
 			}
 		}),
 );
 
-const featured = socialLinks.filter((l) => l.isHomeServer);
-const others = socialLinks.filter((l) => !l.isHomeServer);
-
-// --- スタイル ---
-// SectionBackground が position/overflow/backgroundColor を担当するためここでは不要
-const innerStyles = css({
-	padding: "5rem 2rem 4rem",
-	display: "flex",
-	alignItems: "center",
-	justifyContent: "center",
-	zIndex: 1,
+const inner = css({
+	maxWidth: "1200px", marginInline: "auto", paddingTop: { base: "8", md: "10" },
+	paddingBottom: "calc(var(--frill-height) + var(--frill-motion-space) + token(spacing.6))",
+	paddingInline: { base: "5", md: "8" },
 });
-
-const containerStyles = css({
-	maxWidth: "900px",
-	width: "100%",
+const grid = css({
+	display: "grid", gridTemplateColumns: { base: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" },
+	gap: "3", listStyle: "none",
 });
-
-const titleStyles = css({
-	fontSize: "2.5rem",
-	fontWeight: "bold",
-	textAlign: "center",
-	marginBottom: "3rem",
-	color: "#4a4a4a",
-	fontFamily: '"Zen Maru Gothic", sans-serif',
+const card = css({
+	display: "flex", alignItems: "center", gap: "3.5", minHeight: "78px", height: "100%",
+	paddingBlock: "3", paddingInline: "4", borderRadius: "2xl", background: "home.cloud", color: "home.ink",
+	transition: "background-color 180ms ease",
+	_hover: { background: "home.sky" },
 });
-
-// 自宅サーバーリンク用の大きめカード
-const featuredCardStyles = css({
-	display: "block",
-	textDecoration: "none",
-	backgroundColor: "rgba(255, 255, 255, 0.85)",
-	backdropFilter: "blur(16px)",
-	borderRadius: "24px",
-	padding: "2rem 2.5rem",
-	marginBottom: "1.5rem",
-	boxShadow: "0 4px 20px rgba(0,0,0,0.07)",
-	border: "1px solid color-mix(in srgb, var(--link-color) 33%, transparent)",
-	color: "#333",
-	transition: "transform 0.3s ease, box-shadow 0.3s ease",
-	_hover: {
-		transform: "translateY(-4px)",
-		boxShadow: "0 8px 32px rgba(0,0,0,0.12)",
-	},
+const icon = css({
+	display: "grid", placeItems: "center", flexShrink: 0, width: "46px", height: "46px",
+	overflow: "hidden", borderRadius: "full", background: "var(--link-color)", color: "white",
 });
-
-// グリッド配置
-const gridStyles = css({
-	display: "grid",
-	gridTemplateColumns: "repeat(2, 1fr)",
-	gap: "1rem",
-	sm: { gridTemplateColumns: "repeat(3, 1fr)" },
-	md: { gridTemplateColumns: "repeat(4, 1fr)" },
-});
-
-// 通常リンクカード（アイコン＋テキスト）
-const cardStyles = css({
-	display: "flex",
-	flexDirection: "column",
-	alignItems: "center",
-	gap: "0.6rem",
-	textDecoration: "none",
-	backgroundColor: "rgba(255, 255, 255, 0.85)",
-	backdropFilter: "blur(16px)",
-	borderRadius: "18px",
-	padding: "1.5rem 1rem",
-	color: "#333",
-	boxShadow: "0 3px 16px rgba(0,0,0,0.07)",
-	border: "1.5px solid rgba(255,255,255,0.9)",
-	transition: "transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease",
-	_hover: {
-		transform: "translateY(-4px) scale(1.03)",
-		boxShadow: "0 8px 28px rgba(0,0,0,0.11)",
-		// ホバー時にカードアクセントカラーで縁取り
-		borderColor: "var(--link-color)",
-	},
-});
-
-// OGP画像がある場合は全面表示カード
-const ogpCardStyles = css({
-	position: "relative",
-	overflow: "hidden",
-	borderRadius: "18px",
-	minHeight: "130px",
-	textDecoration: "none",
-	boxShadow: "0 3px 16px rgba(0,0,0,0.1)",
-	transition: "transform 0.25s ease, box-shadow 0.25s ease",
-	_hover: {
-		transform: "translateY(-4px) scale(1.03)",
-		boxShadow: "0 8px 28px rgba(0,0,0,0.18)",
-	},
-});
-// 以下のパーツは links.ts の color を CSS 変数 --link-color で受け取る
-const featuredRowStyles = css({
-	display: "flex",
-	alignItems: "center",
-	gap: "1.5rem",
-	flexWrap: "wrap",
-});
-
-const iconBoxStyles = css({
-	display: "flex",
-	alignItems: "center",
-	justifyContent: "center",
-	flexShrink: 0,
-	overflow: "hidden",
-	background: "var(--link-color)",
-});
-
-const featuredIconStyles = cx(iconBoxStyles, css({ width: "56px", height: "56px", borderRadius: "14px" }));
-const cardIconStyles = cx(iconBoxStyles, css({ width: "48px", height: "48px", borderRadius: "12px" }));
-
-const featuredHeadStyles = css({
-	display: "flex",
-	alignItems: "center",
-	gap: "0.6rem",
-	flexWrap: "wrap",
-	marginBottom: "0.25rem",
-});
-
-const featuredLabelStyles = css({
-	fontSize: "1.3rem",
-	fontWeight: "bold",
-	color: "var(--link-color)",
-});
-
-const badgeStyles = css({
-	fontSize: "0.72rem",
-	fontWeight: "bold",
-	background: "var(--link-color)",
-	color: "white",
-	padding: "0.15rem 0.5rem",
-	borderRadius: "20px",
-	letterSpacing: "0.04em",
-});
-
-const featuredDescStyles = css({ fontSize: "0.9rem", color: "#666" });
-
-const cardLabelStyles = css({
-	fontSize: "0.95rem",
-	fontWeight: "bold",
-	color: "#4a4a4a",
-	textAlign: "center",
-});
-
-const cardDescStyles = css({ fontSize: "0.75rem", color: "#888", textAlign: "center" });
-
-const ogpImgStyles = css({
-	position: "absolute",
-	inset: 0,
-	width: "100%",
-	height: "100%",
-	objectFit: "cover",
-});
-
-const ogpLabelStyles = css({
-	position: "absolute",
-	bottom: 0,
-	left: 0,
-	right: 0,
-	padding: "0.4rem 0.6rem 0.6rem",
-	fontSize: "0.85rem",
-	fontWeight: "bold",
-	color: "white",
-	background: "linear-gradient(transparent, rgba(0,0,0,0.55))",
-	textAlign: "center",
-});
-
-const linkColorVars = (color: string) => `--link-color: ${color}`;
-
-// Misskey アイコンは白抜きグリフではなく等身大の写真なので、
-// 他アイコンと同じ余白を持たせると周囲に --link-color の縁（緑の枠）が見えてしまう。
-// ボックスと同じサイズで描画して枠を消し、その分アイコン自体を大きく見せる。
-const iconSize = (icon: SocialLink["icon"], boxSize: number, glyphSize: number) =>
-	icon === "misskey" ? boxSize : glyphSize;
+const label = css({ display: "block", fontWeight: 900, lineHeight: 1.35 });
+const description = css({ display: "block", color: "home.muted", fontSize: "sm", overflowWrap: "anywhere" });
+const arrow = css({ marginLeft: "auto", color: "home.accent", fontWeight: "bold" });
+const iconSize = (name: SocialLink["icon"]) => name === "misskey" ? 46 : 22;
 ---
 
-<!-- 透明な自己紹介の下へ立ち上がる大きいフリル。物販との境目は通常の下フリル。 -->
-<SectionBackground id="links" top bigTop>
-	<div class={innerStyles}>
-		<div class={containerStyles}>
-			<h2 class={titleStyles}>リンク</h2>
-
-			<!-- 自宅サーバーリンク（links.ts で isHomeServer: true のもの） -->
-			{
-				featured.map((link) => (
-					<a
-						href={link.url}
-						class={featuredCardStyles}
-						style={linkColorVars(link.color)}
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						<div class={featuredRowStyles}>
-							<div class={featuredIconStyles}>
-								<LinkIcon icon={link.icon} color="white" size={iconSize(link.icon, 56, 32)} ogpSrc={null} />
-							</div>
-							<div class={css({ flex: 1 })}>
-								<div class={featuredHeadStyles}>
-									<span class={featuredLabelStyles}>{link.label}</span>
-									<span class={badgeStyles}>自宅サーバー</span>
-								</div>
-								{link.description && <div class={featuredDescStyles}>{link.description}</div>}
-							</div>
-						</div>
+<SectionBackground id="links" variant="frost">
+	<div class={inner}>
+		<SectionHeading title="リンク" />
+		<ul class={grid}>
+			{socialLinks.map((link) => (
+				<li>
+					<a href={link.url} class={card} target="_blank" rel="noopener noreferrer">
+						<span class={icon} style={`--link-color: ${link.color}`} aria-hidden="true">
+							<LinkIcon icon={link.icon} size={ogpImages[link.url] ? 46 : iconSize(link.icon)} ogpSrc={ogpImages[link.url]} />
+						</span>
+						<span>
+							<span class={label}>{link.label}</span>
+							{link.description && <span class={description}>{link.description}</span>}
+						</span>
+						<span class={arrow} aria-hidden="true">↗</span>
 					</a>
-				))
-			}
-
-			<!-- グリッドリンク（links.ts にエントリ追加で自動反映） -->
-			<div class={gridStyles}>
-				{
-					others.map((link) => {
-						const ogp = link.icon === "ogp" ? ogpImages[link.url] : null;
-						if (ogp) {
-							// OGP画像あり: 全面表示
-							return (
-								<a href={link.url} class={ogpCardStyles} target="_blank" rel="noopener noreferrer">
-									<img
-										src={ogp.src}
-										srcset={ogp.srcset}
-										sizes={ogpSizes}
-										alt={link.label}
-										loading="lazy"
-										decoding="async"
-										class={ogpImgStyles}
-									/>
-									<span class={ogpLabelStyles}>{link.label}</span>
-								</a>
-							);
-						}
-						// 通常カード: アイコン＋ラベル
-						return (
-							<a
-								href={link.url}
-								class={cardStyles}
-								target="_blank"
-								rel="noopener noreferrer"
-								style={linkColorVars(link.color)}
-							>
-								<div class={cardIconStyles}>
-									<LinkIcon icon={link.icon} color="white" size={iconSize(link.icon, 48, 28)} ogpSrc={null} />
-								</div>
-								<span class={cardLabelStyles}>{link.label}</span>
-								{link.description && <span class={cardDescStyles}>{link.description}</span>}
-							</a>
-						);
-					})
-				}
-			</div>
-		</div>
+				</li>
+			))}
+		</ul>
 	</div>
 </SectionBackground>
