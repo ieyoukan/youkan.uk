@@ -1,7 +1,9 @@
 ---
 import { Image } from "astro:assets";
 import { css } from "@styled/css";
+import banzai from "../../assets/hero/youkan-banzai.webp";
 import portrait from "../../assets/hero/youkan-stand.webp";
+import wordmark from "../../assets/hero/youkan-wordmark.svg?url";
 import { sampleVoiceSrc } from "../../consts/media";
 import Ribbon from "../Ribbon.astro";
 
@@ -18,9 +20,11 @@ const role = css({
 	letterSpacing: "0.13em",
 });
 const title = css({
-	fontSize: { base: "clamp(3.4rem, 14vw, 5.2rem)", md: "clamp(3.7rem, 8.2vw, 7.2rem)" },
-	color: "home.ink", fontWeight: 900, letterSpacing: "-0.06em", lineHeight: 1.14, marginTop: "2", marginBottom: "3",
+	width: { base: "min(100%, 17.5rem)", md: "min(100%, 29rem)" },
+	marginBlock: "2",
+	marginInline: { base: "auto", md: "0" },
 });
+const wordmarkStyle = css({ display: "block", width: "100%", height: "auto" });
 const intro = css({
 	fontSize: { base: "md", md: "lg" }, color: "home.muted", fontWeight: "bold", lineHeight: 1.8,
 });
@@ -60,12 +64,33 @@ const moon = css({
 });
 const stars = css({ position: "absolute", inset: "0", width: "100%", height: "100%", color: "home.accent", opacity: ".58", pointerEvents: "none" });
 const ribbon = css({ position: "absolute", width: { base: "4.9rem", md: "7rem" }, bottom: "3%", left: "3%", transform: "rotate(-14deg)" });
-const image = css({
-	height: "100%", width: "auto", maxWidth: "92%", objectFit: "contain",
-	filter: "drop-shadow(token(shadows.homePortrait))", position: "absolute", bottom: 0,
+const pose = css({
+	position: "absolute",
+	bottom: 0,
+	height: "100%",
+	aspectRatio: "722 / 1231",
+	maxWidth: "92%",
+	borderRadius: "3xl",
+	filter: "drop-shadow(token(shadows.homePortrait))",
 	animation: "portraitIn 680ms cubic-bezier(.22,1,.36,1) both",
 	_motionReduce: { animation: "none" },
+	"& [data-pose=banzai]": { visibility: "hidden" },
+	"&[aria-pressed=true] [data-pose=stand]": { visibility: "hidden" },
+	"&[aria-pressed=true] [data-pose=banzai]": { visibility: "visible" },
+	"@media (hover: hover) and (pointer: fine)": {
+		"&:hover [data-pose=stand]": { visibility: "hidden" },
+		"&:hover [data-pose=banzai]": { visibility: "visible" },
+	},
 });
+const poseImage = css({
+	position: "absolute",
+	inset: 0,
+	height: "100%",
+	width: "100%",
+	objectFit: "contain",
+	pointerEvents: "none",
+});
+const portraitSizes = "(min-width: 768px) 360px, 295px";
 const voiceStyles = css({
 	display: "flex", justifyContent: { base: "center", md: "start" }, alignItems: "center",
 	gap: "2", marginTop: "4", fontSize: "sm", color: "home.muted",
@@ -75,7 +100,7 @@ const voiceStyles = css({
 <section id="hero" class={hero}>
 	<div class={content}>
 		<p class={role} lang="en">Dev & VTuber / House Cat</p>
-		<h1 class={title}>ようかん</h1>
+		<h1 class={title}><img src={wordmark} alt="ようかん" width="928" height="320" class={wordmarkStyle} /></h1>
 		<p class={intro}>声と技術と服の、なんでもやさん。</p>
 		{sampleVoiceSrc && <div class={voiceStyles}>
 			<button id="voice-play-btn" type="button" aria-label="サンプルボイスを再生" aria-pressed="false" aria-controls="voice-audio" class={button}>
@@ -100,12 +125,24 @@ const voiceStyles = css({
 			<circle cx="137" cy="265" r="2.5" fill="currentColor" stroke="none" />
 		</svg>
 		<Ribbon class={ribbon} />
-		<Image src={portrait} alt="水色のロリータ衣装を着た家猫ようかんの立ち絵" class={image}
-			width={722} widths={[360, 540, 722]} sizes="(min-width: 768px) 360px, 280px"
-			format="webp" quality={85} loading="eager" fetchpriority="high" />
+		<button id="hero-pose" type="button" class={pose} aria-label="ようかんのばんざいポーズ" aria-pressed="false">
+			<Image src={portrait} alt="" class={poseImage} data-pose="stand"
+				width={722} widths={[360, 540, 722]} sizes={portraitSizes}
+				format="webp" quality={85} loading="eager" fetchpriority="high" />
+			<Image src={banzai} alt="" class={poseImage} data-pose="banzai"
+				width={722} widths={[360, 540, 722]} sizes={portraitSizes}
+				format="webp" quality={85} loading="eager" fetchpriority="low" />
+		</button>
 	</div>
 
 	<script>
+		const pose = document.querySelector<HTMLButtonElement>("#hero-pose");
+		pose?.addEventListener("click", event => {
+			// マウスはホバーでプレビューし、タップとキーボードでポーズを保持する。
+			if (event instanceof PointerEvent && event.pointerType === "mouse") return;
+			pose.setAttribute("aria-pressed", String(pose.getAttribute("aria-pressed") !== "true"));
+		});
+
 		// 再生ボタンのトグル処理
 		const btn = document.getElementById("voice-play-btn");
 		const audio = document.getElementById("voice-audio") as HTMLAudioElement | null;
