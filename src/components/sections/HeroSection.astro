@@ -13,8 +13,16 @@ const hero = css({
 	paddingTop: { base: "6", md: "8", lg: "10" }, paddingBottom: { base: "2", md: "3" },
 	display: "grid", gridTemplateColumns: { base: "minmax(0, 1fr)", md: "minmax(0, .93fr) minmax(0, 1.07fr)" },
 	alignItems: "center", gap: { base: "5", md: "6" },
+	"@media (max-width: 35.99rem) and (max-height: 43rem) and (orientation: portrait)": { paddingTop: "4", gap: "3" },
+	"@media (min-width: 30rem) and (max-height: 32rem) and (orientation: landscape)": {
+		gridTemplateColumns: "minmax(0, .93fr) minmax(0, 1.07fr)",
+		paddingTop: "2", gap: "4",
+	},
 });
-const content = css({ textAlign: { base: "center", md: "left" }, paddingBlock: { md: "10" } });
+const content = css({
+	textAlign: { base: "center", md: "left" }, paddingBlock: { md: "10" },
+	"@media (min-width: 30rem) and (max-height: 32rem) and (orientation: landscape)": { paddingBlock: "0" },
+});
 const role = css({
 	color: "home.accent", fontSize: { base: "xs", md: "sm" }, fontWeight: "bold",
 	letterSpacing: "0.13em",
@@ -23,6 +31,7 @@ const title = css({
 	width: { base: "min(100%, 17.5rem)", md: "min(100%, 29rem)" },
 	marginBlock: "2",
 	marginInline: { base: "auto", md: "0" },
+	"@media (max-width: 35.99rem) and (max-height: 43rem) and (orientation: portrait)": { maxWidth: "15.5rem" },
 });
 const wordmarkStyle = css({ display: "block", width: "100%", height: "auto" });
 const intro = css({
@@ -39,6 +48,10 @@ const stage = css({
 	position: "relative", isolation: "isolate", display: "grid", justifyItems: "center",
 	alignItems: "end", height: { base: "clamp(360px, 105vw, 500px)", md: "clamp(440px, 53vw, 610px)" },
 	width: "100%", maxWidth: "38rem", marginInline: "auto",
+	"@media (max-width: 35.99rem) and (max-height: 43rem) and (orientation: portrait)": { height: "clamp(210px, 100svh - 16rem, 420px)" },
+	"@media (min-width: 30rem) and (max-height: 32rem) and (orientation: landscape)": {
+		height: "clamp(155px, 100svh - 7rem, 410px)",
+	},
 });
 const arch = css({
 	position: "absolute", zIndex: -2, inset: { base: "9% 6% 4%", md: "10% 5% 4%" },

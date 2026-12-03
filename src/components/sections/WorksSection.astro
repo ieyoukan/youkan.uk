@@ -3,6 +3,7 @@ import { type CollectionEntry, getCollection } from "astro:content";
 import { css } from "@styled/css";
 import SectionBackground from "../SectionBackground.astro";
 import WorkCard from "../works/WorkCard.astro";
+import YokanSlicerParts from "../works/YokanSlicerParts.astro";
 import SectionHeading from "./SectionHeading.astro";
 
 const allWorks = (await getCollection("works")).sort(
@@ -14,6 +15,7 @@ const innerStyles = css({
 	maxWidth: "1200px", marginInline: "auto", paddingBlock: { base: "14", md: "20" }, paddingInline: { base: "5", md: "8" },
 });
 const cardGrid = css({
+	position: "relative",
 	display: "grid", gridTemplateColumns: { base: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" },
 	alignItems: "start", columnGap: "5", rowGap: "7",
 });
@@ -30,9 +32,9 @@ const footerStyles = css({ textAlign: "center", marginTop: "7" });
 <SectionBackground id="works">
 	<div class={innerStyles}>
 		<SectionHeading title="作品" description="WebアプリやVRChat向けのツールをつくっています。" />
-		<div class={cardGrid}>
+		<div class={cardGrid} id="home-works-preview">
 			{previewWorks.map((work: CollectionEntry<"works">, i: number) => (
-				<div class={card} data-flavor={i === 1 ? "mint" : "azuki"}>
+				<div class={card} data-yokan-card data-flavor={i === 1 ? "mint" : "azuki"}>
 					<WorkCard
 						href={`/works/${work.id}`}
 						title={work.data.title}
@@ -44,6 +46,7 @@ const footerStyles = css({ textAlign: "center", marginTop: "7" });
 				</div>
 			))}
 		</div>
+		<YokanSlicerParts />
 
 		<div class={footerStyles}>
 			<a href="/works" class={moreButtonStyles}>
@@ -52,3 +55,36 @@ const footerStyles = css({ textAlign: "center", marginTop: "7" });
 		</div>
 	</div>
 </SectionBackground>
+
+<script>
+	import { playYokanSlicer } from "../../lib/yokanCut";
+
+	const grid = document.querySelector<HTMLElement>("#home-works-preview");
+	const section = grid?.closest("section");
+	const loafTemplate = section?.querySelector<HTMLElement>("[data-yokan-loaf-template]");
+	const threadTemplate = section?.querySelector<HTMLElement>("[data-yokan-thread]");
+	const firstCard = grid?.querySelector<HTMLElement>("[data-yokan-card]");
+	const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+	if (grid && firstCard && loafTemplate && threadTemplate && !reducedMotion.matches) {
+		let cancelSlicing: (() => void) | undefined;
+		const observer = new IntersectionObserver((entries) => {
+			if (!entries.some((entry) => entry.isIntersecting)) return;
+			observer.disconnect();
+
+			// 折り返す幅では、最初の行だけを一度切り分ける。
+			const rowTop = firstCard.offsetTop;
+			const cards = [...grid.querySelectorAll<HTMLElement>("[data-yokan-card]")].filter(card => card.offsetTop === rowTop);
+			const flavor = firstCard.dataset.flavor ?? "azuki";
+			for (const card of cards) card.dataset.flavor = flavor;
+			cancelSlicing = playYokanSlicer({ loafTemplate, host: grid, cards, threadTemplate, dir: 1, flavor, waiting: [], retract: true });
+		}, { rootMargin: "0px 0px 48px" });
+
+		observer.observe(firstCard);
+		reducedMotion.addEventListener("change", () => {
+			if (!reducedMotion.matches) return;
+			observer.disconnect();
+			cancelSlicing?.();
+		});
+	}
+</script>

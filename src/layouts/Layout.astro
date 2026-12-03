@@ -7,7 +7,7 @@ import FrillDefinitions from "../components/FrillDefinitions.astro";
 import MouseStalker from "../components/MouseStalker.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import FooterSection from "../components/sections/FooterSection.astro";
-import { backgroundVideoSrc } from "../consts/media";
+import { backgroundVideos } from "../consts/media";
 import MetaHead from "./MetaHead.astro";
 
 interface Props {
@@ -18,8 +18,7 @@ interface Props {
 }
 
 const { title, description, ogImage, noindex } = Astro.props;
-const videoSrc = Astro.url.pathname === "/" ? backgroundVideoSrc : null;
-const poster = videoSrc ? await getImage({ src: videomockSrc, format: "webp", quality: 85, width: 1600 }) : null;
+const videoSources = Astro.url.pathname === "/" ? backgroundVideos : [];
 const defaultOgImage = ogImage ?? (await getImage({ src: videomockSrc, format: "png", width: 1280, height: 720 })).src;
 
 const pageStyles = css({
@@ -35,7 +34,8 @@ const skipStyles = css({
 });
 const videoStyles = css({
 	position: "fixed", inset: 0, width: "100%", height: "100%", objectFit: "cover",
-	zIndex: -1, opacity: 0.2, pointerEvents: "none",
+	zIndex: -1, opacity: 0, pointerEvents: "none",
+	"&[data-background-ready]": { opacity: 0.2 },
 });
 const videoToggleStyles = css({
 	position: "fixed", right: "max(1rem, env(safe-area-inset-right))",
@@ -59,8 +59,10 @@ const videoToggleStyles = css({
 	</head>
 	<body class={pageStyles}>
 		<a href="#page-content" class={skipStyles}>本文へ移動</a>
-		{videoSrc && <>
-			<video id="background-video" class={videoStyles} src={videoSrc} loop muted playsinline preload="none" poster={poster?.src} aria-hidden="true" tabindex="-1"></video>
+		{videoSources.length > 0 && <>
+			<video id="background-video" class={videoStyles} loop muted playsinline preload="none" aria-hidden="true" tabindex="-1">
+				{videoSources.map(({ src, type }) => <source src={src} type={type} />)}
+			</video>
 			<button id="background-toggle" type="button" class={videoToggleStyles} hidden aria-controls="background-video" aria-pressed="false">背景を再生</button>
 		</>}
 		<FrillDefinitions />
@@ -74,11 +76,45 @@ const videoToggleStyles = css({
 </html>
 
 <script>
+	import Lenis from "lenis";
+
+	const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+	let smoothScroll: Lenis | undefined;
+	const syncSmoothScroll = () => {
+		if (reducedMotion.matches) {
+			smoothScroll?.destroy();
+			smoothScroll = undefined;
+		} else {
+			smoothScroll ??= new Lenis({
+				autoRaf: true,
+				allowNestedScroll: true,
+				lerp: 0.16,
+				virtualScroll: ({ event, deltaX, deltaY }) => !event.shiftKey && Math.abs(deltaY) >= Math.abs(deltaX),
+			});
+		}
+	};
+	reducedMotion.addEventListener("change", syncSmoothScroll);
+	syncSmoothScroll();
+
+	// ホイールの余韻を止め、ページ内リンクの移動はブラウザーに任せる。
+	const stopWheelAnimation = () => {
+		if (smoothScroll?.isScrolling !== "smooth") return;
+		smoothScroll.stop();
+		smoothScroll.start();
+	};
+	document.addEventListener("click", event => {
+		if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+		const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+		if (link?.hash && link.origin === location.origin && link.pathname === location.pathname && link.search === location.search) {
+			stopWheelAnimation();
+		}
+	});
+	window.addEventListener("popstate", stopWheelAnimation);
+
 	const video = document.querySelector<HTMLVideoElement>("#background-video");
 	const toggle = document.querySelector<HTMLButtonElement>("#background-toggle");
 
 	if (video && toggle) {
-		const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 		let pausedByUser = false;
 		try { pausedByUser = localStorage.getItem("background-paused") === "true"; } catch {}
 		const updateLabel = () => {
@@ -92,7 +128,13 @@ const videoToggleStyles = css({
 		toggle.hidden = false;
 		video.addEventListener("play", updateLabel);
 		video.addEventListener("pause", updateLabel);
-		video.addEventListener("error", () => { toggle.hidden = true; });
+		video.addEventListener("playing", () => { video.dataset.backgroundReady = ""; });
+		video.addEventListener("error", event => {
+			if (event.target !== video && event.target !== video.lastElementChild) return;
+			delete video.dataset.backgroundReady;
+			toggle.hidden = true;
+			video.pause();
+		}, { capture: true });
 		toggle.addEventListener("click", async () => {
 			if (video.paused) {
 				try { await video.play(); pausedByUser = false; } catch { pausedByUser = true; }

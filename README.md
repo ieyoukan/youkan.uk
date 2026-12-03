@@ -17,3 +17,7 @@ PowerShell で `pnpm` を直接実行するには、`$PROFILE` に以下を追�
 ```
 
 mise をシェルに有効化している場合は、`mise exec --` を省略できます。
+
+## トップページの背景動画
+
+`src/assets/hero/background.mp4` または `src/assets/hero/background.webm` に動画を置いてビルドすると、トップページに音なしのループ動画を表示できます。両方ある場合は WebM が優先されます。右下のボタンで再生と停止を切り替えられます。動画が未設定のときはグラデーションを表示します。
