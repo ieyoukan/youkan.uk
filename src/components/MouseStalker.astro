@@ -1,8 +1,8 @@
 ---
 import { getImage } from "astro:assets";
 import { css } from "@styled/css";
-import defaultSrc from "../assets/cusor/default.png";
-import pointerSrc from "../assets/cusor/pointer.png";
+import defaultSrc from "../assets/cursor/default.png";
+import pointerSrc from "../assets/cursor/pointer.png";
 
 const [defaultImg, pointerImg] = await Promise.all([
 	getImage({ src: defaultSrc, format: "webp", width: 48, height: 48 }),

@@ -2,6 +2,7 @@
 import { getImage } from "astro:assets";
 import { type SocialLink, socialLinks } from "@consts/links";
 import { css } from "@styled/css";
+import { fetchOgpImage } from "../../lib/ogp";
 import LinkIcon from "../LinkIcon.astro";
 import SectionBackground from "../SectionBackground.astro";
 import SectionHeading from "./SectionHeading.astro";
@@ -11,19 +12,12 @@ await Promise.all(
 	socialLinks
 		.filter((l) => l.icon === "ogp")
 		.map(async (link) => {
+			// SNS のクローラーにだけ og:image を返すサイトがある。
+			const src = await fetchOgpImage(link.url, { userAgent: "facebookexternalhit/1.1" });
+			if (!src) return;
 			try {
-				const res = await fetch(link.url, {
-					signal: AbortSignal.timeout(3000),
-					headers: { "User-Agent": "facebookexternalhit/1.1" },
-				});
-				if (!res.ok) return;
-				const html = await res.text();
-				const meta = html.match(/<meta[^>]+property=["']og:image["'][^>]*>/i)?.[0];
-				const url = meta?.match(/content=["']([^"']+)["']/i)?.[1];
-				if (!url) return;
-
 				const image = await getImage({
-					src: new URL(url, link.url).href, inferSize: true,
+					src, inferSize: true,
 					format: "webp", quality: 85, width: 120, height: 120, fit: "cover",
 				});
 				ogpImages[link.url] = image.src;

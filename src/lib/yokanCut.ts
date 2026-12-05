@@ -12,7 +12,6 @@
  *
  * 切れ端（WorkCard の data-yokan-piece）は最終的な位置に置いたまま、
  * WAAPI の fill: "backwards" で「ようかんの中にいた状態」から戻す。アニメーション後は CSS の状態に戻る。
- * 始まるまで隠しておく要素には data-yokan-wait を付けておき、ここで外す。
  */
 
 const PERSPECTIVE = 900; // WorkCard の pieceStyles と同じ
@@ -66,17 +65,11 @@ export type YokanSlicerOptions = {
 	dir: 1 | -1;
 	/** 味（ようかん本体に付ける） */
 	flavor?: string;
-	/** data-yokan-wait を外す要素 */
-	waiting: HTMLElement[];
 	/** 最後にようかん本体を画面の外へ戻す */
 	retract?: boolean;
 };
 
-export function playYokanSlicer({ loafTemplate, host, cards, threadTemplate, dir, flavor, waiting, retract = false }: YokanSlicerOptions): (() => void) | undefined {
-	const reveal = () => {
-		for (const el of waiting) delete el.dataset.yokanWait;
-	};
-
+export function playYokanSlicer({ loafTemplate, host, cards, threadTemplate, dir, flavor, retract = false }: YokanSlicerOptions): (() => void) | undefined {
 	// 差し出す側から見た順（u 座標 = dir * x。u が小さいほど画面端側）
 	const u = (x: number) => dir * x;
 	const pieces = cards
@@ -89,10 +82,7 @@ export function playYokanSlicer({ loafTemplate, host, cards, threadTemplate, dir
 		.filter((p): p is typeof p & { stage: HTMLElement; piece: HTMLElement } => p.stage !== null && p.piece !== null)
 		.map((p) => ({ ...p, center: centerOf(p.stage) }))
 		.sort((a, b) => u(a.center.x) - u(b.center.x));
-	if (pieces.length === 0) {
-		reveal();
-		return;
-	}
+	if (pieces.length === 0) return;
 
 	const animations: Animation[] = [];
 	const threads: HTMLElement[] = [];
@@ -245,7 +235,6 @@ export function playYokanSlicer({ loafTemplate, host, cards, threadTemplate, dir
 		const removeLoaf = () => loaf.remove();
 		void loafAnimation.finished.then(removeLoaf, removeLoaf);
 	}
-	reveal();
 	return () => {
 		for (const animation of animations) animation.cancel();
 		for (const thread of threads) thread.remove();

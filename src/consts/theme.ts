@@ -30,8 +30,17 @@ export const CURSOR_RIPPLE = "rgba(125,211,252,0.55)";
 export const CURSOR_BURST = "rgba(125,211,252,0.75)";
 
 // ===== テキスト =====
+/** 見出し・本文の基本色 */
 export const TEXT_PRIMARY   = "#4a4a4a";
+/** 説明文など一段薄い文字 */
 export const TEXT_SECONDARY = "#666";
+/** サブ見出し・本文寄りの文字 */
+export const TEXT_BODY      = "#555";
+/** 補足・キャプション */
+export const TEXT_MUTED     = "#6d6575";
+
+// ===== フォント =====
+export const FONT_BODY = '"Zen Maru Gothic", system-ui, sans-serif';
 
 // ===== ボタン =====
 /** かわいいボタンの背景（ピンク → 水色） */

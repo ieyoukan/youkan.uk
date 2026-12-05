@@ -3,29 +3,32 @@ import {
 	BUTTON_BG,
 	BUTTON_ICON,
 	BUTTON_TEXT,
-	CURSOR_RIPPLE,
 	CURSOR_BURST,
+	CURSOR_RIPPLE,
+	FONT_BODY,
 	FOOTER_BG,
 	GOODS_BORDER,
 	GOODS_HOVER_SHADOW,
 	GOODS_SHADOW,
 	GOODS_SURFACE,
-	HOME_BACKGROUND,
-	HOME_COLORS,
-	HOME_FRAME_SHADOW,
-	HOME_HEADER_BACKGROUND,
-	HOME_PORTRAIT_SHADOW,
 	HISTORY_ACCENT,
 	HISTORY_BORDER,
 	HISTORY_LINE,
 	HISTORY_SHADOW,
 	HISTORY_SURFACE,
+	HOME_BACKGROUND,
+	HOME_COLORS,
+	HOME_FRAME_SHADOW,
+	HOME_HEADER_BACKGROUND,
+	HOME_PORTRAIT_SHADOW,
 	SECTION_DARK_BG,
 	SECTION_LIGHT_BG,
 	SECTION_LIGHT_BOT,
 	SECTION_LIGHT_TOP,
 	SERVER_PHOTO_FRAME,
 	SERVER_PHOTO_SURFACE,
+	TEXT_BODY,
+	TEXT_MUTED,
 	TEXT_PRIMARY,
 	TEXT_SECONDARY,
 	WAVE_DOT,
@@ -49,10 +52,7 @@ const yokanFlavorCss = Object.fromEntries(
 export default defineConfig({
 	preflight: true,
 
-	include: [
-		"./src/**/*.{js,jsx,ts,tsx,astro}",
-		"./pages/**/*.{js,jsx,ts,tsx,astro}",
-	],
+	include: ["./src/**/*.{js,jsx,ts,tsx,astro}"],
 
 	exclude: [],
 
@@ -62,7 +62,7 @@ export default defineConfig({
 			// （import した値は Panda がビルド時に読み取れず、CSS が生成されないため）
 			tokens: {
 				fonts: {
-					body: { value: '"Zen Maru Gothic", system-ui, sans-serif' },
+					body: { value: FONT_BODY },
 				},
 				shadows: {
 					history: { value: HISTORY_SHADOW },
@@ -115,6 +115,8 @@ export default defineConfig({
 					text: {
 						primary:   { value: TEXT_PRIMARY },
 						secondary: { value: TEXT_SECONDARY },
+						body:      { value: TEXT_BODY },
+						muted:     { value: TEXT_MUTED },
 					},
 				},
 			},
@@ -167,8 +169,6 @@ export default defineConfig({
 				transitionDuration: "0.01ms !important", scrollBehavior: "auto !important",
 			},
 		},
-		// ようかんの切り分けが始まるまで隠す（JS が味を決めて演出を始めるときに外す）
-		"[data-js] [data-yokan-wait]": { visibility: "hidden" },
 		// ようかんのデフォルトは小豆
 		":root": {
 			"--yk-top": YOKAN_FLAVORS.azuki.top,

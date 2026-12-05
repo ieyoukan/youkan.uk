@@ -52,8 +52,8 @@ const headerStyles = css({
 const titleStyles = css({
 	fontSize: "3rem",
 	fontWeight: "bold",
-	fontFamily: '"Zen Maru Gothic", sans-serif',
-	color: "#4a4a4a",
+	fontFamily: "body",
+	color: "text.primary",
 	marginBottom: "0.5rem",
 });
 ---
@@ -66,7 +66,7 @@ const titleStyles = css({
 		</div>
 		<YokanGrid filters={WORK_CATEGORIES}>
 			{cards.map((card) => (
-				<div data-yokan-card data-yokan-wait data-category={card.category}>
+				<div data-yokan-card data-category={card.category}>
 					<WorkCard
 						href={card.href}
 						title={card.title}

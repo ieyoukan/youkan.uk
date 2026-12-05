@@ -50,7 +50,6 @@ const videoToggleStyles = css({
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<script is:inline>
-			document.documentElement.dataset.js = "";
 			const font = document.createElement("link");
 			font.rel = "stylesheet";
 			font.href = "https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&display=swap";
@@ -76,40 +75,10 @@ const videoToggleStyles = css({
 </html>
 
 <script>
-	import Lenis from "lenis";
+	import { setupSmoothScroll } from "./scripts/smoothScroll";
 
 	const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-	let smoothScroll: Lenis | undefined;
-	const syncSmoothScroll = () => {
-		if (reducedMotion.matches) {
-			smoothScroll?.destroy();
-			smoothScroll = undefined;
-		} else {
-			smoothScroll ??= new Lenis({
-				autoRaf: true,
-				allowNestedScroll: true,
-				lerp: 0.16,
-				virtualScroll: ({ event, deltaX, deltaY }) => !event.shiftKey && Math.abs(deltaY) >= Math.abs(deltaX),
-			});
-		}
-	};
-	reducedMotion.addEventListener("change", syncSmoothScroll);
-	syncSmoothScroll();
-
-	// ホイールの余韻を止め、ページ内リンクの移動はブラウザーに任せる。
-	const stopWheelAnimation = () => {
-		if (smoothScroll?.isScrolling !== "smooth") return;
-		smoothScroll.stop();
-		smoothScroll.start();
-	};
-	document.addEventListener("click", event => {
-		if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-		const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
-		if (link?.hash && link.origin === location.origin && link.pathname === location.pathname && link.search === location.search) {
-			stopWheelAnimation();
-		}
-	});
-	window.addEventListener("popstate", stopWheelAnimation);
+	setupSmoothScroll(reducedMotion);
 
 	const video = document.querySelector<HTMLVideoElement>("#background-video");
 	const toggle = document.querySelector<HTMLButtonElement>("#background-toggle");

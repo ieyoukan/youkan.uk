@@ -4,7 +4,7 @@ import YokanSlicerParts from "./YokanSlicerParts.astro";
 
 /**
  * YokanGrid — カード（WorkCard）を並べるグリッド。行ごとに画面端からようかんを切って出す。
- * 子要素は data-yokan-card data-yokan-wait を付けたラッパーで包む。
+ * 子要素は data-yokan-card を付けたラッパーで包む。
  * filters を渡すと絞り込みボタンが出る（カードの data-category と照合。?category= で初期選択）。
  */
 
@@ -97,8 +97,15 @@ const emptyStyles = css({
 
 	if (grid && empty && loafTemplate && threadTemplate) {
 		const cards = [...grid.querySelectorAll<HTMLElement>("[data-yokan-card]")];
-		const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-		let observers: IntersectionObserver[] = [];
+		const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const observers: IntersectionObserver[] = [];
+		const cancelAnimations: (() => void)[] = [];
+		const stopSlicing = () => {
+			for (const observer of observers) observer.disconnect();
+			for (const cancel of cancelAnimations) cancel();
+			observers.length = 0;
+			cancelAnimations.length = 0;
+		};
 
 		const applyFilter = (category: string) => {
 			for (const card of cards) card.hidden = category !== "all" && card.dataset.category !== category;
@@ -128,26 +135,25 @@ const emptyStyles = css({
 				flavor = randomFlavor(flavor);
 				const rowFlavor = flavor;
 				for (const card of rowCards) card.dataset.flavor = rowFlavor;
-				if (!animate) {
-					for (const card of rowCards) delete card.dataset.yokanWait;
-					return;
-				}
+				if (!animate) return;
 
 				const observer = new IntersectionObserver(
 					(entries) => {
 						if (!entries.some((e) => e.isIntersecting)) return;
 						observer.disconnect();
-						playYokanSlicer({
+						// キーボードで先に移動した行はすぐ読める状態を保つ。
+						if (rowCards.some((card) => card.contains(document.activeElement))) return;
+						const cancel = playYokanSlicer({
 							loafTemplate,
 							host: grid,
 							cards: rowCards,
 							threadTemplate,
 							dir: i % 2 === 0 ? 1 : -1,
 							flavor: rowFlavor,
-							waiting: rowCards,
 						});
+						if (cancel) cancelAnimations.push(cancel);
 					},
-					{ threshold: 0.3 },
+					{ rootMargin: "0px 0px 48px" },
 				);
 				observer.observe(rowCards[0]);
 				observers.push(observer);
@@ -156,15 +162,16 @@ const emptyStyles = css({
 
 		const initial = new URLSearchParams(location.search).get("category");
 		applyFilter(initial && buttons.some((b) => b.dataset.categoryFilter === initial) ? initial : "all");
-		layout(!reduceMotion);
+		layout(!reducedMotion.matches && typeof IntersectionObserver === "function" && typeof Element.prototype.animate === "function");
+		reducedMotion.addEventListener("change", (event) => {
+			if (event.matches) stopSlicing();
+		});
 
 		// 絞り込み後は切り直さず、並び替えたカードを行ごとに塗り直すだけ
 		for (const button of buttons) {
 			button.addEventListener("click", () => {
 				const category = button.dataset.categoryFilter ?? "all";
-				for (const o of observers) o.disconnect();
-				observers = [];
-				for (const card of cards) delete card.dataset.yokanWait;
+				stopSlicing();
 				applyFilter(category);
 				layout(false);
 				const url = new URL(location.href);

@@ -77,7 +77,7 @@ const footerStyles = css({ textAlign: "center", marginTop: "7" });
 			const cards = [...grid.querySelectorAll<HTMLElement>("[data-yokan-card]")].filter(card => card.offsetTop === rowTop);
 			const flavor = firstCard.dataset.flavor ?? "azuki";
 			for (const card of cards) card.dataset.flavor = flavor;
-			cancelSlicing = playYokanSlicer({ loafTemplate, host: grid, cards, threadTemplate, dir: 1, flavor, waiting: [], retract: true });
+			cancelSlicing = playYokanSlicer({ loafTemplate, host: grid, cards, threadTemplate, dir: 1, flavor, retract: true });
 		}, { rootMargin: "0px 0px 48px" });
 
 		observer.observe(firstCard);

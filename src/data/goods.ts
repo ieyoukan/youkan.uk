@@ -1,6 +1,6 @@
 import type { ImageMetadata } from "astro";
-import cdImage from "../assets/goods/pupurie-cd.jpg";
 import keychainImage from "../assets/goods/pupurie-5th-keychain.jpg";
+import cdImage from "../assets/goods/pupurie-cd.jpg";
 
 /**
  * 他のショップの物販（手で書く）。
