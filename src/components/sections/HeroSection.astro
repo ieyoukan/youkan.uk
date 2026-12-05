@@ -1,11 +1,17 @@
 ---
 import { Image } from "astro:assets";
 import { css } from "@styled/css";
+import type { GetImageResult } from "astro";
 import banzai from "../../assets/hero/youkan-banzai.webp";
-import portrait from "../../assets/hero/youkan-stand.webp";
 import wordmark from "../../assets/hero/youkan-wordmark.svg?url";
 import { sampleVoiceSrc } from "../../consts/media";
 import Ribbon from "../Ribbon.astro";
+
+interface Props {
+	portrait: GetImageResult;
+}
+
+const { portrait } = Astro.props;
 
 const hero = css({
 	maxWidth: "1240px", marginInline: "auto",
@@ -103,7 +109,6 @@ const poseImage = css({
 	objectFit: "contain",
 	pointerEvents: "none",
 });
-const portraitSizes = "(min-width: 768px) 360px, 295px";
 const voiceStyles = css({
 	display: "flex", justifyContent: { base: "center", md: "start" }, alignItems: "center",
 	gap: "2", marginTop: "4", fontSize: "sm", color: "home.muted",
@@ -139,11 +144,10 @@ const voiceStyles = css({
 		</svg>
 		<Ribbon class={ribbon} />
 		<button id="hero-pose" type="button" class={pose} aria-label="ようかんのばんざいポーズ" aria-pressed="false">
-			<Image src={portrait} alt="" class={poseImage} data-pose="stand"
-				width={722} widths={[360, 540, 722]} sizes={portraitSizes}
-				format="webp" quality={85} loading="eager" fetchpriority="high" />
+			<img src={portrait.src} srcset={portrait.srcSet.attribute} {...portrait.attributes} alt="" class={poseImage}
+				data-pose="stand" loading="eager" fetchpriority="high" decoding="async" />
 			<Image src={banzai} alt="" class={poseImage} data-pose="banzai"
-				width={722} widths={[360, 540, 722]} sizes={portraitSizes}
+				width={banzai.width} widths={portrait.options.widths} sizes={portrait.attributes.sizes}
 				format="webp" quality={85} loading="eager" fetchpriority="low" />
 		</button>
 	</div>

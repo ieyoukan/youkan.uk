@@ -1,4 +1,6 @@
 ---
+import { getImage } from "astro:assets";
+import portraitSrc from "../assets/hero/youkan-stand.webp";
 import AboutSection from "../components/sections/AboutSection.astro";
 import GoodsSection from "../components/sections/GoodsSection.astro";
 import HeroSection from "../components/sections/HeroSection.astro";
@@ -11,14 +13,24 @@ import GlobalLayout from "../layouts/Layout.astro";
 // ビルド時に生成する。Cloudflare では実行時に sharp が使えないため、
 // オンデマンド描画だと画像が最適化されず元の PNG がそのまま配信されてしまう。
 export const prerender = true;
+
+const portrait = await getImage({
+	src: portraitSrc,
+	width: portraitSrc.width,
+	widths: [360, 480, 540, 722],
+	sizes: "(max-height: 32rem) and (orientation: landscape) 240px, (min-width: 48rem) 360px, clamp(211px, 62vw, 294px)",
+	format: "webp",
+	quality: 85,
+});
 ---
 
 <!-- kawaii-design: 天使ロリータの立ち絵が主役のゆめかわ。水色の窓、ピンクの空、
      衣装由来のフリルをセクション間の大きな曲線に沿わせ、ちびキャラをヘッダーとカーソルに使う。
      Zen Maru Gothic と丸みのある形でつなぐ。フリルはスクロールやカーソルに反応する。 -->
 <GlobalLayout title="ようかんのおうち｜VTuber・Web開発・VRChat衣装">
+	<link slot="head" rel="preload" as="image" imagesrcset={portrait.srcSet.attribute} imagesizes={portrait.attributes.sizes} fetchpriority="high" />
 	<main>
-		<HeroSection />
+		<HeroSection portrait={portrait} />
 		<AboutSection />
 		<WorksSection />
 		<GoodsSection />

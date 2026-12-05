@@ -48,6 +48,7 @@ const videoToggleStyles = css({
 <html lang="ja">
 	<head>
 		<MetaHead title={title} description={description} ogImage={defaultOgImage} noindex={noindex} />
+		<slot name="head" />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<script is:inline define:vars={{ subsetFont }}>
