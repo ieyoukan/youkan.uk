@@ -26,14 +26,14 @@ export const SERVER_PHOTO_SURFACE = "#28283e";
 // ===== 装飾 =====
 /** フリル波の水玉ライン色 */
 export const WAVE_DOT = "rgba(125,211,252,0.85)";
+export const CURSOR_RIPPLE = "rgba(125,211,252,0.55)";
+export const CURSOR_BURST = "rgba(125,211,252,0.75)";
 
 // ===== テキスト =====
 /** 見出し・本文の基本色 */
 export const TEXT_PRIMARY   = "#4a4a4a";
 /** 説明文など一段薄い文字 */
 export const TEXT_SECONDARY = "#666";
-/** カード上のラベルなど、背景が明るく濃いめにしたい文字 */
-export const TEXT_STRONG    = "#333";
 /** サブ見出し・本文寄りの文字 */
 export const TEXT_BODY      = "#555";
 /** 補足・キャプション */
@@ -51,6 +51,30 @@ export const BUTTON_BG = "linear-gradient(135deg, rgba(255,182,213,0.95), rgba(1
 export const BUTTON_TEXT = "#5a3a5a";
 /** ボタン内のアイコン色 */
 export const BUTTON_ICON = "#e07aa8";
+
+// ===== 3D ティーカップ（Three.js / SVG フォールバック共通） =====
+export const TEACUP_COLORS = {
+	porcelain: "#fff9f5",
+	shade: "#d8e7f2",
+	rim: "#9dcfe8",
+	tea: "#a45420",
+	teaEdge: "#783812",
+	highlight: "#fff0ce",
+	light: "#ffffff",
+} as const;
+
+// ===== 物販カード =====
+export const GOODS_SURFACE = "#ffffff";
+export const GOODS_BORDER = "#f2c6db";
+export const GOODS_SHADOW = "0 6px 28px rgba(180,120,200,0.14)";
+export const GOODS_HOVER_SHADOW = "0 12px 32px rgba(180,120,200,0.24)";
+
+// ===== 活動のきろく =====
+export const HISTORY_SURFACE = "#fffcfe";
+export const HISTORY_BORDER = "#e9c8dc";
+export const HISTORY_ACCENT = "#a75d83";
+export const HISTORY_LINE = "#c3dbef";
+export const HISTORY_SHADOW = "0 4px 20px rgba(110,80,130,0.10)";
 
 // ===== ようかん =====
 /** チョコミントのチップ（こげ茶の欠片を大小・縦横ばらばらに散らしたタイル。面ごとに位置をずらして使う） */
@@ -94,22 +118,30 @@ export const RIBBON_BLUE_SHADE = "#8ccbef";
 /** リボンのふちどり */
 export const RIBBON_BLUE_DEEP = "#5fa9d6";
 
-// ===== ナビゲーション（ティーカップのメニュー） =====
-/** メニューの文字色 */
-export const NAV_TEXT = "#5a4a6a";
-/** メニュー項目のホバー背景（ピンク寄り） */
-export const NAV_HOVER = "rgba(255,182,213,0.22)";
-/** メニューの枠線（水色寄り） */
-export const NAV_BORDER = "rgba(143,192,230,0.45)";
-/** ティーカップのふち */
-export const TEACUP_RIM = "#e0e0e0";
-
-// ===== カーソル演出 =====
-/** 水紋トレイル */
-export const CURSOR_RIPPLE = "rgba(125,211,252,0.55)";
-/** クリックの輪 */
-export const CURSOR_BURST = "rgba(125,211,252,0.75)";
-
 // ===== フッター =====
 /** フッターの色（サーバーセクションより少し明るい紫紺。波の形が見えるように） */
 export const FOOTER_BG = "#262040";
+
+// ===== ようかんのおうち =====
+export const HOME_COLORS = {
+	ink: "#35304e",
+	muted: "#625875",
+	accent: "#62508b",
+	accentHover: "#503c79",
+	paper: "#fffafd",
+	blush: "#f9edf6",
+	frost: "#f4f7ff",
+	sky: "#dceafb",
+	skyTrim: "#b2c9e7",
+	rose: "#efd9ed",
+	stitch: "#beafd5",
+	cloud: "#fefcff",
+	footer: "#e4dff6",
+} as const;
+
+export const HOME_BACKGROUND =
+	`linear-gradient(168deg, ${HOME_COLORS.blush} 0%, ${HOME_COLORS.paper} 22%, ${SECTION_LIGHT_TOP} 43%, ${SECTION_LIGHT_BOT} 100%)`;
+export const HOME_HEADER_BACKGROUND =
+	`linear-gradient(105deg, ${HOME_COLORS.frost}, ${HOME_COLORS.cloud} 50%, ${HOME_COLORS.blush})`;
+export const HOME_PORTRAIT_SHADOW = "0 12px 14px rgba(60,80,130,0.23)";
+export const HOME_FRAME_SHADOW = "0 14px 36px rgba(68,55,110,0.12)";

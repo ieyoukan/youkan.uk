@@ -12,7 +12,6 @@
  *
  * 切れ端（WorkCard の data-yokan-piece）は最終的な位置に置いたまま、
  * WAAPI の fill: "backwards" で「ようかんの中にいた状態」から戻す。アニメーション後は CSS の状態に戻る。
- * 始まるまで隠しておく要素には data-yokan-wait を付けておき、ここで外す。
  */
 
 const PERSPECTIVE = 900; // WorkCard の pieceStyles と同じ
@@ -30,6 +29,7 @@ const PUSH_MS = 200;
 const CUT_MS = 70; // 糸が通ってから切れ端が離れるまで
 const FLY_MS = 420; // 切れ端がよけながら回ってカードに収まる時間
 const NEXT_MS = 140; // 切れ端が離れてから次を押し出すまで
+const RETRACT_MS = 260;
 const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
 /** 押し出し: 動き出しも止まりもなめらかに */
 const PUSH_EASING = "cubic-bezier(0.45, 0, 0.2, 1)";
@@ -65,15 +65,11 @@ export type YokanSlicerOptions = {
 	dir: 1 | -1;
 	/** 味（ようかん本体に付ける） */
 	flavor?: string;
-	/** data-yokan-wait を外す要素 */
-	waiting: HTMLElement[];
+	/** 最後にようかん本体を画面の外へ戻す */
+	retract?: boolean;
 };
 
-export function playYokanSlicer({ loafTemplate, host, cards, threadTemplate, dir, flavor, waiting }: YokanSlicerOptions) {
-	const reveal = () => {
-		for (const el of waiting) delete el.dataset.yokanWait;
-	};
-
+export function playYokanSlicer({ loafTemplate, host, cards, threadTemplate, dir, flavor, retract = false }: YokanSlicerOptions): (() => void) | undefined {
 	// 差し出す側から見た順（u 座標 = dir * x。u が小さいほど画面端側）
 	const u = (x: number) => dir * x;
 	const pieces = cards
@@ -86,7 +82,15 @@ export function playYokanSlicer({ loafTemplate, host, cards, threadTemplate, dir
 		.filter((p): p is typeof p & { stage: HTMLElement; piece: HTMLElement } => p.stage !== null && p.piece !== null)
 		.map((p) => ({ ...p, center: centerOf(p.stage) }))
 		.sort((a, b) => u(a.center.x) - u(b.center.x));
-	if (pieces.length === 0) return reveal();
+	if (pieces.length === 0) return;
+
+	const animations: Animation[] = [];
+	const threads: HTMLElement[] = [];
+	const animate = (element: HTMLElement, keyframes: Keyframe[], options: KeyframeAnimationOptions) => {
+		const animation = element.animate(keyframes, options);
+		animations.push(animation);
+		return animation;
+	};
 
 	const vw = window.innerWidth;
 	const slice = cssPx(pieces[0].piece, "--yk-d");
@@ -157,7 +161,8 @@ export function playYokanSlicer({ loafTemplate, host, cards, threadTemplate, dir
 			visibility: visible ? "visible" : "hidden",
 		});
 		const final = `${persp(p.center, p.center)} translate(0px, 0px) ${FINAL_TURN}`;
-		p.piece.animate(
+		animate(
+			p.piece,
 			[
 				{ ...inLoaf(stub - slice / 2, false), offset: 0 },
 				{ ...inLoaf(stub - slice / 2, false), offset: at(pushAt), easing: PUSH_EASING },
@@ -167,7 +172,8 @@ export function playYokanSlicer({ loafTemplate, host, cards, threadTemplate, dir
 			],
 			{ duration: total, fill: "backwards" },
 		);
-		p.shadow?.animate(
+		if (p.shadow) animate(
+			p.shadow,
 			[
 				{ opacity: 0, transform: `translateX(${dir * (stub + slice / 2) - p.center.x}px) scaleX(0.2)` },
 				{
@@ -181,7 +187,8 @@ export function playYokanSlicer({ loafTemplate, host, cards, threadTemplate, dir
 			// easing はアニメーション全体ではなく区間ごとに（全体に付けると時間がゆがんで影が先に出る）
 			{ duration: total, fill: "backwards" },
 		);
-		p.text?.animate(
+		if (p.text) animate(
+			p.text,
 			[
 				{ opacity: 0, transform: "translateY(6px)" },
 				{ opacity: 1, transform: "translateY(0)" },
@@ -196,27 +203,41 @@ export function playYokanSlicer({ loafTemplate, host, cards, threadTemplate, dir
 		thread.style.top = `${rowY - hostRect.top + host.scrollTop - loaf.offsetHeight / 2 - 10}px`;
 		thread.style.height = `${loaf.offsetHeight + 40}px`;
 		host.append(thread);
-		thread
-			.animate(
-				[
-					{ transform: "scaleY(0)", opacity: 1 },
-					{ transform: "scaleY(1)", opacity: 1, offset: 0.7 },
-					{ transform: "scaleY(1)", opacity: 0 },
-				],
-				{ duration: CUT_MS + 90, delay: cutAt - CUT_MS, fill: "backwards", easing: "ease-in" },
-			)
-			.finished.then(() => thread.remove());
+		threads.push(thread);
+		const removeThread = () => thread.remove();
+		const threadAnimation = animate(
+			thread,
+			[
+				{ transform: "scaleY(0)", opacity: 1 },
+				{ transform: "scaleY(1)", opacity: 1, offset: 0.7 },
+				{ transform: "scaleY(1)", opacity: 0 },
+			],
+			{ duration: CUT_MS + 90, delay: cutAt - CUT_MS, fill: "backwards", easing: "ease-in" },
+		);
+		void threadAnimation.finished.then(removeThread, removeThread);
 
 		lastEnd = cutAt;
 		t = cutAt + NEXT_MS;
 	}
 
-	loafFrames.push({ time: lastEnd + 1, end: stub });
-	const loafTotal = lastEnd + 1;
-	loaf.animate(
+	const restTime = lastEnd + 1;
+	const finalEnd = retract ? edgeU - 20 : stub;
+	const loafTotal = retract ? restTime + RETRACT_MS : restTime;
+	if (retract) loafFrames.push({ time: restTime, end: stub, easing: PUSH_EASING });
+	loafFrames.push({ time: loafTotal, end: finalEnd });
+	const loafAnimation = animate(
+		loaf,
 		loafFrames.map((f) => ({ transform: loafAt(f.end), offset: f.time / loafTotal, easing: f.easing ?? "linear" })),
 		{ duration: loafTotal, fill: "backwards" },
 	);
-	loaf.style.transform = loafAt(stub);
-	reveal();
+	loaf.style.transform = loafAt(finalEnd);
+	if (retract) {
+		const removeLoaf = () => loaf.remove();
+		void loafAnimation.finished.then(removeLoaf, removeLoaf);
+	}
+	return () => {
+		for (const animation of animations) animation.cancel();
+		for (const thread of threads) thread.remove();
+		loaf.remove();
+	};
 }

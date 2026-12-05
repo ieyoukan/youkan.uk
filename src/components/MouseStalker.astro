@@ -4,23 +4,24 @@ import { css } from "@styled/css";
 import defaultSrc from "../assets/cursor/default.png";
 import pointerSrc from "../assets/cursor/pointer.png";
 
-const defaultImg = await getImage({ src: defaultSrc, format: "webp", width: 48, height: 48 });
-const pointerImg = await getImage({ src: pointerSrc, format: "webp", width: 48, height: 48 });
+const [defaultImg, pointerImg] = await Promise.all([
+	getImage({ src: defaultSrc, format: "webp", width: 48, height: 48 }),
+	getImage({ src: pointerSrc, format: "webp", width: 48, height: 48 }),
+]);
 
 const cursorClass = css({
+	display: "none",
 	position: "fixed",
 	top: 0,
 	left: 0,
 	width: "48px",
 	height: "48px",
-	pointerEvents: "none",
-	zIndex: 10000,
 	marginTop: "-24px",
 	marginLeft: "-24px",
+	pointerEvents: "none",
+	zIndex: 10000,
 	userSelect: "none",
-	// マウスが最初に動くまでは隠す（左上に置き去りのカーソルが見えないように）
-	opacity: 0,
-	"[data-custom-cursor] &": { opacity: 1 },
+	"[data-cursor-active] &": { display: "block" },
 });
 ---
 
@@ -28,72 +29,68 @@ const cursorClass = css({
 	id="cursor-image"
 	src={defaultImg.src}
 	alt=""
-	aria-hidden="true"
+	width="48"
+	height="48"
 	class={cursorClass}
-	data-default={defaultImg.src}
 	data-pointer={pointerImg.src}
 />
 
 <script>
-	// マウス操作の端末だけで動かす（タッチ端末では OS のカーソル表示も不要なのでそのまま）
-	const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
-	const cursorImg = document.getElementById("cursor-image") as HTMLImageElement | null;
+	const image = document.querySelector<HTMLImageElement>("#cursor-image");
+	if (image) {
+		const root = document.documentElement;
+		const mouse = window.matchMedia("(any-hover: hover) and (any-pointer: fine)");
+		const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const forcedColors = window.matchMedia("(forced-colors: active)");
+		const defaultArt = image.src;
+		const pointerArt = new Image();
+		const supportsCustomCursor = () => mouse.matches && !forcedColors.matches;
+		const isReady = (art: HTMLImageElement) => art.complete && art.naturalWidth > 0;
+		let frame = 0;
 
-	if (cursorImg && finePointer.matches) {
-		const defaultSrc = cursorImg.dataset.default ?? cursorImg.src;
-		const pointerSrc = cursorImg.dataset.pointer ?? cursorImg.src;
-
-		let mouseX = 0;
-		let mouseY = 0;
-		let cursorX = 0;
-		let cursorY = 0;
-		let isHover = false;
-		let rafId = 0;
-
-		const render = () => {
-			cursorX += (mouseX - cursorX) * 0.9;
-			cursorY += (mouseY - cursorY) * 0.9;
-			const scale = isHover ? 1.2 : 1;
-			cursorImg.style.transform = `translate(${cursorX}px, ${cursorY}px) scale(${scale})`;
-			// 追いついたら止める（マウスが止まっている間は毎フレーム描き直さない）
-			if (Math.abs(mouseX - cursorX) > 0.1 || Math.abs(mouseY - cursorY) > 0.1) {
-				rafId = requestAnimationFrame(render);
-			} else {
-				rafId = 0;
-			}
-		};
-		const kick = () => {
-			if (!rafId) rafId = requestAnimationFrame(render);
+		const hide = () => {
+			cancelAnimationFrame(frame);
+			delete root.dataset.cursorActive;
 		};
 
-		document.addEventListener("mousemove", (e) => {
-			mouseX = e.clientX;
-			mouseY = e.clientY;
-			if (!("customCursor" in document.documentElement.dataset)) {
-				// 最初の 1 回は飛びつかせずにその場へ置き、ここで OS のカーソルを消す
-				cursorX = mouseX;
-				cursorY = mouseY;
-				document.documentElement.dataset.customCursor = "";
+		const sync = () => {
+			hide();
+			if (supportsCustomCursor() && !pointerArt.src && image.dataset.pointer) {
+				pointerArt.src = image.dataset.pointer;
 			}
-			kick();
-		});
+		};
 
-		const isInteractive = (target: EventTarget | null) =>
-			target instanceof Element && target.closest("a, button") !== null;
+		const move = (event: PointerEvent) => {
+			const target = event.target;
+			if (event.pointerType !== "mouse" || !supportsCustomCursor() ||
+				!(target instanceof Element) || target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])")) {
+				hide();
+				return;
+			}
+			if (!isReady(image)) return;
 
-		document.addEventListener("mouseover", (e) => {
-			if (isInteractive(e.target)) {
-				cursorImg.src = pointerSrc;
-				isHover = true;
-				kick();
-			}
-		});
-		document.addEventListener("mouseout", (e) => {
-			if (isInteractive(e.target)) {
-				cursorImg.src = defaultSrc;
-				isHover = false;
-				kick();
-			}
-		});
+			const control = target.closest("a[href], button, summary, [role=button]");
+			const active = control && !control.matches(":disabled, [aria-disabled=true]");
+			const art = active && isReady(pointerArt) ? pointerArt.src : defaultArt;
+			const scale = active && !reduceMotion.matches ? 1.2 : 1;
+
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => {
+				image.style.transform = `translate(${event.clientX}px, ${event.clientY}px) scale(${scale})`;
+				if (image.src !== art) image.src = art;
+				root.dataset.cursorActive = "";
+			});
+		};
+
+		mouse.addEventListener("change", sync);
+		forcedColors.addEventListener("change", sync);
+		reduceMotion.addEventListener("change", hide);
+		image.addEventListener("error", hide);
+		document.addEventListener("pointermove", move);
+		document.addEventListener("pointerover", move);
+		root.addEventListener("pointerleave", hide);
+		window.addEventListener("blur", hide);
+		window.addEventListener("pagehide", hide);
+		sync();
 	}
 </script>

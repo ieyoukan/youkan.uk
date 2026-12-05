@@ -1,88 +1,53 @@
 ---
-import { FOOTER_BG } from "@consts/theme";
-import { css, cx } from "@styled/css";
-import { svgUrl } from "../../lib/frill";
-import { organicWaveSvg } from "../../lib/wave";
+import { css } from "@styled/css";
+import SectionBackground from "../SectionBackground.astro";
 
-// ===== 上の縁: おだやかな波 =====
-// 高さは低く、幅は広く。タイル 1 枚分を transform で流す（描き直しが起きないので滑らか）
-const WAVE = { width: 1440, height: 56, base: 30 };
-
-const wave = organicWaveSvg({ ...WAVE, fill: FOOTER_BG, seed: 12, amplitude: 20 });
-
-const edgeStyles = css({
-	position: "absolute",
-	left: 0,
-	bottom: "calc(100% - 2px)",
-	width: "100%",
-	height: "56px",
-	overflow: "hidden",
-	pointerEvents: "none",
+const inner = css({
+	maxWidth: "1240px", marginInline: "auto", paddingInline: { base: "5", md: "8" },
+	paddingTop: "6", paddingBottom: { base: "8", md: "10" },
+	display: "flex", flexDirection: { base: "column", md: "row" }, alignItems: { md: "end" },
+	justifyContent: "space-between", gap: "5", color: "home.ink",
 });
-
-// 横に 1 タイル分長くして、その分だけ流す
-const layerBase = css({
-	position: "absolute",
-	left: 0,
-	bottom: 0,
-	width: "calc(100% + var(--wave-w))",
-	backgroundRepeat: "repeat-x",
-	backgroundPosition: "left bottom",
-	willChange: "transform",
-	animationName: "footerWave",
-	animationTimingFunction: "linear",
-	animationIterationCount: "infinite",
-	_motionReduce: { animation: "none" },
+const mark = css({ fontWeight: 900, fontSize: "xl", color: "home.ink" });
+const copyright = css({ fontSize: "sm", color: "home.muted", marginTop: "1" });
+const credit = css({
+	fontSize: "sm",
+	color: "home.muted",
 });
-const waveLayer = cx(layerBase, css({ height: "56px", animationDuration: "80s" }));
-
-const footerStyles = css({
-	position: "relative",
-	padding: "2.5rem 2rem 3rem",
-	textAlign: "center",
-	background: "footer.bg",
-	color: "white",
+const creditLink = css({
+	display: "inline-flex",
+	alignItems: "center",
+	minHeight: "44px",
+	color: "home.accentHover",
+	fontWeight: "bold",
+	textDecoration: "underline",
+	textUnderlineOffset: "0.18em",
 });
-
-const navStyles = css({
-	display: "flex",
-	justifyContent: "center",
-	gap: "2rem",
-	flexWrap: "wrap",
-	marginBottom: "2rem",
+const nav = css({ display: "flex", flexWrap: "wrap", columnGap: { base: "4", md: "6" } });
+const link = css({
+	display: "inline-flex", alignItems: "center", minHeight: "44px", color: "home.accentHover",
+	fontSize: "sm", fontWeight: "bold", _hover: { textDecoration: "underline" },
 });
-
-const navLinkStyles = css({
-	color: "rgba(255,255,255,0.7)",
-	textDecoration: "none",
-	fontSize: "0.95rem",
-	transition: "color 0.2s ease",
-	_hover: { color: "rgba(255,200,220,1)" },
-});
-
-const copyrightStyles = css({
-	fontSize: "0.85rem",
-	// footer.bg (#262040) 上でコントラスト比 4.5 を超える濃さ
-	color: "rgba(255,255,255,0.55)",
-});
-
+const links = [
+	{ href: "/#about", label: "自己紹介" },
+	{ href: "/works", label: "作品一覧" },
+	{ href: "/shop", label: "物販一覧" },
+	{ href: "/#illust", label: "絵" },
+	{ href: "/#server", label: "サーバー" },
+	{ href: "/#links", label: "リンク" },
+];
 const year = new Date().getFullYear();
 ---
 
-<footer class={footerStyles}>
-	<div class={edgeStyles} aria-hidden="true">
-		<div
-			class={waveLayer}
-			style={`--wave-w: ${WAVE.width}px; background-image: ${svgUrl(wave)}; background-size: ${WAVE.width}px ${WAVE.height}px;`}
-		>
+<SectionBackground variant="footer" overlap={Astro.url.pathname === "/"}>
+	<div class={inner}>
+		<div>
+			<a href="/" class={mark}>ようかんのおうち</a>
+			<p class={copyright}>&copy; {year} Youkan</p>
+			<p class={credit}>デザインに <a href="https://github.com/ieyoukan/kawaii-design" class={creditLink}>kawaii-design</a> を使用</p>
 		</div>
+		<nav class={nav} aria-label="フッターナビゲーション">
+			{links.map(({ href, label }) => <a href={href} class={link}>{label}</a>)}
+		</nav>
 	</div>
-	<nav class={navStyles}>
-		<a href="/#links" class={navLinkStyles}>リンク</a>
-		<a href="/#works" class={navLinkStyles}>作品</a>
-		<a href="/#illust" class={navLinkStyles}>絵</a>
-		<a href="/#server" class={navLinkStyles}>サーバー</a>
-		<a href="/works" class={navLinkStyles}>作品一覧</a>
-	</nav>
-	<p class={copyrightStyles}>&copy; {year} Youkan</p>
-</footer>
+</SectionBackground>

@@ -1,0 +1,106 @@
+---
+import { Image } from "astro:assets";
+import { css } from "@styled/css";
+import type { Goods } from "../../lib/goods";
+
+interface Props {
+	item: Goods;
+}
+
+const { item } = Astro.props;
+// BOOTH の画像（URL）はサイズが分からないので取得して調べる
+const imageSource = typeof item.image === "string" ? { src: item.image, inferSize: true as const } : { src: item.image };
+
+const cardStyles = css({
+	display: "flex",
+	flexDirection: "column",
+	height: "100%",
+	minWidth: 0,
+	padding: "3",
+	borderRadius: "2xl",
+	border: "2px dashed",
+	borderColor: "goods.border",
+	backgroundColor: "goods.surface",
+	boxShadow: "goods",
+	color: "text.primary",
+	textDecoration: "none",
+	transition: "transform 0.3s ease, box-shadow 0.3s ease",
+	_hover: { transform: "translateY(-4px)", boxShadow: "goodsHover" },
+	_focusVisible: { outline: "3px solid", outlineColor: "button.text", outlineOffset: "4px" },
+	_motionReduce: { transition: "none", _hover: { transform: "none" } },
+});
+
+const imageStyles = css({
+	display: "block",
+	width: "100%",
+	height: "auto",
+	aspectRatio: "1 / 1",
+	objectFit: "contain",
+	borderRadius: "xl",
+});
+
+const contentStyles = css({
+	display: "flex",
+	flexDirection: "column",
+	alignItems: "flex-start",
+	flex: 1,
+	gap: "3",
+	padding: { base: "4", md: "5" },
+});
+
+const categoryStyles = css({
+	fontSize: "xs",
+	fontWeight: "bold",
+	color: "button.text",
+	backgroundColor: "section.lightTop",
+	borderRadius: "full",
+	paddingBlock: "1",
+	paddingInline: "3",
+});
+
+const badgesStyles = css({ display: "flex", flexWrap: "wrap", gap: "2" });
+
+const titleStyles = css({ fontSize: "xl", fontWeight: "bold", lineHeight: "1.6", lineClamp: "2" });
+const descriptionStyles = css({ fontSize: "sm", lineHeight: "1.8", color: "text.secondary", lineClamp: "3" });
+const buttonStyles = css({
+	display: "inline-flex",
+	alignItems: "center",
+	justifyContent: "center",
+	gap: "2",
+	width: "100%",
+	marginTop: "auto",
+	paddingBlock: "3",
+	paddingInline: "4",
+	borderRadius: "full",
+	backgroundColor: "home.frost",
+	color: "home.accentHover",
+	fontSize: "sm",
+	fontWeight: "bold",
+});
+---
+
+<a href={item.href} class={cardStyles} {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+	<Image
+		{...imageSource}
+		alt={`${item.title}の商品画像`}
+		format="webp"
+		quality={85}
+		widths={[320, 480, 800]}
+		sizes="(min-width: 768px) 320px, 260px"
+		class={imageStyles}
+		loading="lazy"
+	/>
+	<div class={contentStyles}>
+		<div class={badgesStyles}>
+			<span class={categoryStyles}>{item.category}</span>
+			{item.price && <span class={categoryStyles}>{item.price}</span>}
+		</div>
+		<h3 class={titleStyles}>{item.title}</h3>
+		<p class={descriptionStyles}>{item.description}</p>
+		{item.external ? (
+			<span class={buttonStyles}>BOOTHで見る <span aria-hidden="true">↗</span></span>
+		) : (
+			<span class={buttonStyles}>くわしく見る <span aria-hidden="true">→</span></span>
+		)}
+	</div>
+</a>

@@ -1,156 +1,127 @@
 ---
-import { css, cx } from "@styled/css";
+import { css } from "@styled/css";
+import { TEACUP_COLORS } from "../consts/theme";
 
-// ページ内の並び順（index.astro）と同じ順番にする
 const menuItems = [
-	{ href: "#hero", label: "Top" },
-	{ href: "#links", label: "Links" },
-	{ href: "#about", label: "About" },
-	{ href: "#works", label: "Works" },
-	{ href: "#illust", label: "Illust" },
-	{ href: "#server", label: "Server" },
+	{ href: "/#about", label: "自己紹介" },
+	{ href: "/#works", label: "作品" },
+	{ href: "/#goods", label: "物販" },
+	{ href: "/#illust", label: "絵" },
+	{ href: "/#server", label: "サーバー" },
+	{ href: "/#links", label: "リンク" },
 ];
-
-const rootClass = css({
-	position: "fixed",
-	bottom: "5%",
-	left: "5%",
-	zIndex: 100,
+const rootStyles = css({ position: "relative", flexShrink: 0 });
+const menuStyles = css({
+	position: "absolute", top: "calc(100% + token(spacing.2))", right: 0, minWidth: "10rem",
+	maxHeight: "calc(100svh - 6rem)", overflowY: "auto", overscrollBehavior: "contain",
+	backgroundColor: "home.paper", border: "1px solid token(colors.home.rose)",
+	borderRadius: "2xl", padding: "2", boxShadow: "homeFrame",
 });
-
-const menuClass = css({
-	position: "absolute",
-	bottom: "70px",
-	left: 0,
-	minWidth: "120px",
-	display: "flex",
-	flexDirection: "column",
-	gap: "0.15rem",
-	padding: "0.6rem 0.4rem",
-	background: "rgba(255,255,255,0.92)",
-	backdropFilter: "blur(12px)",
-	border: "1px solid token(colors.nav.border)",
-	borderRadius: "18px",
-	boxShadow: "0 6px 24px rgba(0,0,0,0.1)",
-	// 閉じている間は visibility で隠して Tab でも辿れないようにする（閉じるアニメーションの後で切り替える）
-	opacity: 0,
-	visibility: "hidden",
-	transform: "translateY(8px)",
-	transition: "opacity 0.25s ease, transform 0.25s ease, visibility 0s linear 0.25s",
-	_open: {
-		opacity: 1,
-		visibility: "visible",
-		transform: "translateY(0)",
-		transition: "opacity 0.25s ease, transform 0.25s ease, visibility 0s",
-	},
+const linkStyles = css({
+	display: "flex", alignItems: "center", minHeight: "44px", paddingInline: "4",
+	fontSize: "sm", fontWeight: "bold", color: "home.ink", borderRadius: "xl",
+	_hover: { backgroundColor: "home.blush" },
 });
-
-const menuLinkClass = css({
-	display: "block",
-	padding: "0.45rem 1rem",
-	fontSize: "0.85rem",
-	color: "nav.text",
-	textDecoration: "none",
-	whiteSpace: "nowrap",
-	borderRadius: "12px",
-	transition: "background 0.15s",
-	_hover: { background: "nav.hover" },
-	_focusVisible: { background: "nav.hover", outline: "2px solid token(colors.nav.border)" },
+const cupStyles = css({
+	display: "inline-flex", alignItems: "center", gap: "1",
+	minHeight: "44px", paddingRight: { base: "3", md: "0" },
+	"@media (max-width: 359px)": { paddingRight: "0" },
+	color: "home.ink", fontWeight: "bold", fontSize: "sm",
+	background: "home.blush", borderRadius: "full",
+	border: "1px solid token(colors.home.rose)",
+	_hover: { background: "home.sky" },
+	"&:hover .teacup-fallback, &:focus-visible .teacup-fallback": { transform: "rotate(-15deg)" },
+	_motionReduce: { "& .teacup-fallback": { transform: "none", transition: "none" } },
+	"&[data-cup-ready] .teacup-fallback": { visibility: "hidden" },
+	"&[data-cup-ready] canvas": { opacity: 1 },
 });
-
-const buttonClass = css({
-	position: "relative",
-	width: "60px",
-	height: "40px",
-	background: "white",
-	border: "2px solid token(colors.nav.teacupRim)",
-	borderRadius: "0 0 30px 30px",
-	cursor: "pointer",
-	transition: "border-color 0.2s",
-	_hover: { borderColor: "nav.border" },
-	_focusVisible: { outline: "2px solid token(colors.nav.border)", outlineOffset: "4px" },
+const cupMark = css({ position: "relative", display: "block", width: "42px", height: "42px" });
+const cupLabel = css({ display: { md: "none" }, "@media (max-width: 359px)": { display: "none" } });
+const fallbackStyles = css({
+	position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none",
+	transform: "rotate(0deg)",
+	transition: "transform 0.26s ease",
 });
-
-const steamBase = css({
-	position: "absolute",
-	width: "8px",
-	background: "rgba(255,255,255,0.5)",
-	borderRadius: "10px",
-	filter: "blur(3px)",
-	pointerEvents: "none",
-	"@media (prefers-reduced-motion: reduce)": { animation: "none" },
-});
-const steam1 = css({ top: "-30px", left: "10px", height: "30px", animation: "steam 2s infinite ease-out" });
-const steam2 = css({ top: "-20px", left: "30px", height: "25px", animation: "steam 2.5s infinite ease-out 0.5s" });
-
-const handleClass = css({
-	position: "absolute",
-	top: "5px",
-	right: "-15px",
-	width: "20px",
-	height: "20px",
-	borderRadius: "50%",
-	border: "3px solid white",
-	pointerEvents: "none",
+const canvasStyles = css({
+	position: "absolute", inset: 0, display: "block", width: "100%", height: "100%",
+	opacity: 0, pointerEvents: "none",
 });
 ---
 
-<div id="teacup-root" class={rootClass}>
-	<!-- ナビゲーション（ティーカップを押すと開く） -->
-	<nav id="teacup-menu" class={menuClass} aria-label="ページ内メニュー">
-		{
-			menuItems.map((item) => (
-				<a href={item.href} class={menuLinkClass} data-teacup-link>
-					{item.label}
-				</a>
-			))
-		}
-	</nav>
-
-	<!-- ティーカップのボタン -->
-	<button
-		id="teacup-btn"
-		type="button"
-		class={buttonClass}
-		aria-label="メニューを開く"
-		aria-controls="teacup-menu"
-		aria-expanded="false"
-	>
-		<span class={cx(steamBase, steam1)} aria-hidden="true"></span>
-		<span class={cx(steamBase, steam2)} aria-hidden="true"></span>
-		<span class={handleClass} aria-hidden="true"></span>
+<div id="teacup-root" class={rootStyles}>
+	<button id="teacup-btn" type="button" aria-label="サイトメニュー" hidden aria-expanded="false" aria-controls="teacup-menu" class={cupStyles}>
+		<span class={cupMark} aria-hidden="true">
+			<svg class={`teacup-fallback ${fallbackStyles}`} viewBox="0 0 112 112" aria-hidden="true" focusable="false">
+				<path d="M80 45C111 37 112 78 77 72" fill="none" stroke={TEACUP_COLORS.porcelain} stroke-width="7" />
+				<path d="M21 45C23 82 36 91 52 91S81 82 83 45" fill={TEACUP_COLORS.porcelain} stroke={TEACUP_COLORS.shade} stroke-width="2" />
+				<ellipse cx="52" cy="45" rx="31" ry="13" fill={TEACUP_COLORS.porcelain} stroke={TEACUP_COLORS.rim} stroke-width="3" />
+				<ellipse cx="52" cy="46" rx="26" ry="9" fill={TEACUP_COLORS.tea} />
+				<ellipse cx="45" cy="43" rx="9" ry="2" fill={TEACUP_COLORS.highlight} opacity="0.6" />
+			</svg>
+			<canvas class={canvasStyles} width="96" height="96"></canvas>
+		</span>
+		<span class={cupLabel}>メニュー</span>
 	</button>
+	<nav id="teacup-menu" aria-label="サイトメニュー" class={menuStyles} hidden>
+		{menuItems.map(item => <a href={item.href} class={linkStyles}>{item.label}</a>)}
+	</nav>
 </div>
 
 <script>
 	const root = document.getElementById("teacup-root");
-	const btn = document.getElementById("teacup-btn");
-	const menu = document.getElementById("teacup-menu");
-
+	const btn = document.getElementById("teacup-btn") as HTMLButtonElement;
+	const menu = document.getElementById("teacup-menu") as HTMLElement;
 	function setOpen(open: boolean) {
-		menu?.toggleAttribute("data-open", open);
-		btn?.setAttribute("aria-expanded", String(open));
-		btn?.setAttribute("aria-label", open ? "メニューを閉じる" : "メニューを開く");
+		menu.hidden = !open;
+		btn.setAttribute("aria-expanded", String(open));
 	}
-	const isOpen = () => menu?.hasAttribute("data-open") ?? false;
-
-	btn?.addEventListener("click", () => setOpen(!isOpen()));
-
-	// メニューの外をクリックしたら閉じる
-	document.addEventListener("click", (e) => {
-		if (isOpen() && !root?.contains(e.target as Node)) setOpen(false);
+	btn.hidden = false;
+	btn.addEventListener("click", () => {
+		void initCup();
+		const open = menu.hidden;
+		setOpen(open);
+		if (open) menu.querySelector<HTMLAnchorElement>("a")?.focus();
 	});
-
-	// Esc で閉じてボタンにフォーカスを戻す
-	document.addEventListener("keydown", (e) => {
-		if (e.key === "Escape" && isOpen()) {
-			setOpen(false);
-			btn?.focus();
+	root?.addEventListener("keydown", event => {
+		if (event.key === "Escape" && !menu.hidden) {
+			event.preventDefault(); setOpen(false); btn.focus();
 		}
 	});
-
-	// 項目を選んだら閉じる（スクロールは Layout.astro の smoothScroll が担当）
-	for (const link of document.querySelectorAll("[data-teacup-link]")) {
-		link.addEventListener("click", () => setOpen(false));
+	root?.addEventListener("focusout", event => {
+		if (!root.contains(event.relatedTarget as Node | null)) setOpen(false);
+	});
+	document.addEventListener("pointerdown", event => {
+		if (!root?.contains(event.target as Node)) setOpen(false);
+	});
+	for (const link of menu.querySelectorAll<HTMLAnchorElement>("a")) {
+		link.addEventListener("click", event => {
+			if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+			setOpen(false);
+			const target = document.getElementById(link.hash.slice(1));
+			if (location.pathname === "/" && target) { target.tabIndex = -1; target.focus({ preventScroll: true }); }
+		});
 	}
+
+	// まず操作できる SVG を表示し、初期読み込み後に 3D へ。メニュー自体は Three.js に依存しない。
+	let disposeCup: (() => void) | undefined;
+	let pageActive = true;
+	let loadingCup = false;
+	const initCup = async () => {
+		if (!pageActive || !btn.isConnected || disposeCup || loadingCup) return;
+		loadingCup = true;
+		try {
+			const { mountTeacup } = await import("../lib/teacupRenderer");
+			if (!pageActive || !btn.isConnected || disposeCup) return;
+			const canvas = btn.querySelector("canvas");
+			if (canvas) disposeCup = mountTeacup(canvas, btn);
+		} catch {
+			// WebGL 非対応や読み込み失敗時も、SVG と通常のメニューを使える。
+			delete btn.dataset.cupReady;
+		} finally {
+			loadingCup = false;
+		}
+	};
+	btn.addEventListener("pointerenter", () => void initCup(), { once: true });
+	window.addEventListener("pagehide", () => { pageActive = false; disposeCup?.(); disposeCup = undefined; });
+	window.addEventListener("pageshow", event => { if (event.persisted) pageActive = true; });
 </script>

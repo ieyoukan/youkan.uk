@@ -1,0 +1,113 @@
+---
+import { Image } from "astro:assets";
+import { css } from "@styled/css";
+import chibi from "../assets/cursor/default.png";
+import TeaCup from "./TeaCup.astro";
+
+const links = [
+	{ href: "/#about", label: "自己紹介" },
+	{ href: "/#works", label: "作品" },
+	{ href: "/#goods", label: "物販" },
+	{ href: "/#links", label: "リンク" },
+];
+
+const header = css({
+	position: "relative",
+	zIndex: 10,
+	paddingTop: { base: "3", md: "5" },
+	paddingInline: { base: "3", md: "8" },
+});
+const inner = css({
+	position: "relative",
+	display: "flex",
+	alignItems: "center",
+	justifyContent: "space-between",
+	gap: "2",
+	maxWidth: "1176px",
+	marginInline: "auto",
+	minHeight: { base: "64px", md: "74px" },
+	paddingInline: { base: "2.5", md: "4" },
+	background: "token(gradients.homeHeader)",
+	border: "1px solid token(colors.home.rose)",
+	borderRadius: "3xl",
+	boxShadow: "homeFrame",
+	_before: {
+		content: '""',
+		position: "absolute",
+		inset: "5px",
+		border: "1px dashed token(colors.home.stitch)",
+		borderRadius: "inherit",
+		pointerEvents: "none",
+	},
+});
+const brand = css({
+	position: "relative",
+	display: "inline-flex",
+	alignItems: "center",
+	gap: { base: "1", md: "2.5" },
+	minHeight: "44px",
+	color: "home.accentHover",
+	fontWeight: 900,
+	fontSize: { base: "clamp(.94rem, 4.4vw, 1.2rem)", md: "xl" },
+	whiteSpace: "nowrap",
+	borderRadius: "xl",
+	_hover: { color: "home.ink" },
+});
+const mark = css({
+	display: "grid",
+	placeItems: "center",
+	flexShrink: 0,
+	width: { base: "47px", md: "59px" },
+	height: { base: "47px", md: "59px" },
+	background: "home.sky",
+	borderRadius: "49% 49% 42% 42%",
+	transform: "rotate(-8deg)",
+});
+const avatar = css({
+	width: "100%",
+	height: "auto",
+	transform: "rotate(8deg) scale(1.08)",
+});
+const nav = css({
+	display: { base: "none", md: "flex" },
+	alignItems: "center",
+	gap: "2",
+});
+const navLink = css({
+	display: "inline-flex",
+	alignItems: "center",
+	minHeight: "44px",
+	paddingInline: { md: "3", lg: "4" },
+	fontSize: "sm",
+	fontWeight: "bold",
+	color: "home.accentHover",
+	borderRadius: "full",
+	background: "home.paper",
+	border: "1px solid token(colors.home.rose)",
+	transition: "background-color 180ms ease",
+	_hover: { background: "home.sky" },
+});
+const actions = css({
+	position: "relative",
+	display: "flex",
+	alignItems: "center",
+	gap: "3",
+});
+---
+
+<header class={header}>
+	<div class={inner}>
+		<a class={brand} href="/" aria-current={Astro.url.pathname === "/" ? "page" : undefined}>
+			<span class={mark}>
+				<Image src={chibi} width={96} height={96} format="webp" quality={85} alt="" class={avatar} />
+			</span>
+			ようかんのおうち
+		</a>
+		<div class={actions}>
+			<nav class={nav} aria-label="メインナビゲーション">
+				{links.map(({ href, label }) => <a href={href} class={navLink}>{label}</a>)}
+			</nav>
+			<TeaCup />
+		</div>
+	</div>
+</header>

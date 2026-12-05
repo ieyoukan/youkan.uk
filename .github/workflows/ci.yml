@@ -20,16 +20,12 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version-file: mise.toml
+          node-version: 24
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
 
-      # biome（lint・フォーマット）。--write しない確認だけ
-      - run: pnpm run check:lint
-
-      # astro check は Panda の生成物（styled-system/）が必要なので先に codegen する
-      - run: pnpm exec panda codegen
-      - run: pnpm exec astro check
+      # Biome と型チェック。Panda の生成物もここで作る。
+      - run: pnpm check
 
       - run: pnpm build

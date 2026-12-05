@@ -1,0 +1,15 @@
+---
+import { css } from "@styled/css";
+import { NARROW_FRILL, ruffleHeight, rufflePaths, WIDE_FRILL } from "../lib/frill";
+
+const definitions = css({ position: "absolute", width: "0", height: "0", overflow: "hidden" });
+---
+
+<svg class={definitions} width="0" height="0" aria-hidden="true">
+	<symbol id="frill-narrow" viewBox={`0 0 ${NARROW_FRILL.width} ${ruffleHeight(NARROW_FRILL)}`} preserveAspectRatio="none">
+		<Fragment set:html={rufflePaths(NARROW_FRILL)} />
+	</symbol>
+	<symbol id="frill-wide" viewBox={`0 0 ${WIDE_FRILL.width} ${ruffleHeight(WIDE_FRILL)}`} preserveAspectRatio="none">
+		<Fragment set:html={rufflePaths(WIDE_FRILL)} />
+	</symbol>
+</svg>

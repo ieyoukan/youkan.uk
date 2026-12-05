@@ -1,43 +1,35 @@
-/**
- * スムーズスクロール（Lenis）とページ内リンク（/#links など）の移動。
- * セクション側の変更は不要。
- */
 import Lenis from "lenis";
 
-/** ページ内リンクの href から移動先の id を取り出す（/#links → links） */
-function hashTarget(href: string): string | null {
-	if (href.startsWith("/#")) return href.slice(2);
-	if (href.startsWith("#")) return href.slice(1);
-	return null;
-}
+/** ホイールを滑らかにし、ページ内リンクの移動はブラウザーに任せる。 */
+export function setupSmoothScroll(reducedMotion: MediaQueryList): void {
+	let smoothScroll: Lenis | undefined;
+	const sync = () => {
+		if (reducedMotion.matches) {
+			smoothScroll?.destroy();
+			smoothScroll = undefined;
+		} else {
+			smoothScroll ??= new Lenis({
+				autoRaf: true,
+				allowNestedScroll: true,
+				lerp: 0.16,
+				virtualScroll: ({ event, deltaX, deltaY }) => !event.shiftKey && Math.abs(deltaY) >= Math.abs(deltaX),
+			});
+		}
+	};
+	reducedMotion.addEventListener("change", sync);
+	sync();
 
-export function setupSmoothScroll({ smooth }: { smooth: boolean }): void {
-	// duration: 大きいほどゆっくり (0.8〜1.6 推奨)
-	const lenis = smooth
-		? new Lenis({
-				duration: 1.2,
-				easing: (t: number) => Math.min(1, 1.001 - 2 ** (-10 * t)), // expo 的な減衰
-				touchMultiplier: 2,
-			})
-		: null;
-
-	if (lenis) {
-		const raf = (time: number) => {
-			lenis.raf(time);
-			requestAnimationFrame(raf);
-		};
-		requestAnimationFrame(raf);
-	}
-
-	document.addEventListener("click", (e) => {
-		const a = (e.target as Element | null)?.closest("a");
-		if (!a) return;
-		const id = hashTarget(a.getAttribute("href") ?? "");
-		if (!id) return;
-		const el = document.getElementById(id);
-		if (!el) return;
-		e.preventDefault();
-		if (lenis) lenis.scrollTo(el, { offset: 0 });
-		else el.scrollIntoView();
+	const stopWheelAnimation = () => {
+		if (smoothScroll?.isScrolling !== "smooth") return;
+		smoothScroll.stop();
+		smoothScroll.start();
+	};
+	document.addEventListener("click", event => {
+		if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+		const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+		if (link?.hash && link.origin === location.origin && link.pathname === location.pathname && link.search === location.search) {
+			stopWheelAnimation();
+		}
 	});
+	window.addEventListener("popstate", stopWheelAnimation);
 }

@@ -8,13 +8,14 @@ import towerPhoto from "../../assets/server/towerservers.jpg";
 import upsPhoto from "../../assets/server/ups.jpg";
 import SectionBackground from "../SectionBackground.astro";
 import ServerPhoto from "../ServerPhoto.astro";
+import SectionHeading from "./SectionHeading.astro";
 
 const innerStyles = css({
-	minHeight: "100vh",
 	display: "flex",
 	alignItems: "center",
 	justifyContent: "center",
-	padding: "6rem 1.25rem 4rem",
+	paddingTop: { base: "8", md: "10" }, paddingBottom: { base: "18", md: "28" },
+	paddingInline: { base: "5", md: "8" },
 	position: "relative",
 	zIndex: 2,
 });
@@ -23,13 +24,6 @@ const containerStyles = css({
 	maxWidth: "1100px",
 	width: "100%",
 	textAlign: "center",
-});
-
-const titleStyles = css({
-	fontFamily: "body",
-	fontSize: "3rem",
-	marginBottom: "2rem",
-	color: "white",
 });
 
 const galleryStyles = css({
@@ -61,17 +55,17 @@ const linkStyles = css({
 	textDecoration: "none !important",
 	fontSize: "1.1rem",
 	fontWeight: "bold",
-	fontFamily: "body",
+	fontFamily: '"Zen Maru Gothic", sans-serif',
 	transition: "background-color 0.2s ease",
 	_hover: { backgroundColor: "section.darkBg" },
 	_focusVisible: { outlineWidth: "3px", outlineStyle: "solid", outlineColor: "serverPhoto.frame", outlineOffset: "4px" },
 });
 ---
 
-<SectionBackground id="server" dark bottom={false}>
+<SectionBackground id="server" variant="dark">
 	<div class={innerStyles}>
 		<div class={containerStyles}>
-			<h2 class={titleStyles}>サーバー</h2>
+			<SectionHeading title="サーバー" description="自宅で動かしているサーバーたち。" centered />
 			<div class={galleryStyles}>
 				<div class={mainPhotoStyles}>
 					<ServerPhoto src={towerPhoto} alt="自宅のタワーサーバー" caption="タワーサーバー" featured />

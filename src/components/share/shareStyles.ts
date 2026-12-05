@@ -57,7 +57,6 @@ const buttonBase = css({
 	fontSize: "1rem",
 	fontFamily: "inherit",
 	textDecoration: "none",
-	// カスタムカーソル（MouseStalker）が動いている間は globalCss の [data-custom-cursor] が none で上書きする
 	cursor: "pointer",
 	transition: "transform 0.2s ease, box-shadow 0.2s ease",
 	_hover: { transform: "translateY(-2px)" },
