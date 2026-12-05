@@ -1,5 +1,6 @@
 ---
 import { Image } from "astro:assets";
+import { socialSectionLink } from "@consts/links";
 import { css } from "@styled/css";
 import chibi from "../assets/cursor/default.png";
 import TeaCup from "./TeaCup.astro";
@@ -8,7 +9,7 @@ const links = [
 	{ href: "/#about", label: "自己紹介" },
 	{ href: "/#works", label: "作品" },
 	{ href: "/#goods", label: "物販" },
-	{ href: "/#links", label: "リンク" },
+	socialSectionLink,
 ];
 
 const header = css({

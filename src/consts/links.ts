@@ -1,5 +1,7 @@
 export type IconType = "twitter" | "github" | "misskey" | "bluesky" | "zenn" | "ogp";
 
+export const socialSectionLink = { href: "/#links", label: "SNS・活動先" };
+
 export type SocialLink = {
 	label: string;
 	url: string;

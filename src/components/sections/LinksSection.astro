@@ -1,6 +1,6 @@
 ---
 import { getImage } from "astro:assets";
-import { type SocialLink, socialLinks } from "@consts/links";
+import { type SocialLink, socialLinks, socialSectionLink } from "@consts/links";
 import { css } from "@styled/css";
 import { fetchOgpImage } from "../../lib/ogp";
 import LinkIcon from "../LinkIcon.astro";
@@ -54,7 +54,7 @@ const iconSize = (name: SocialLink["icon"]) => name === "misskey" ? 46 : 22;
 
 <SectionBackground id="links" variant="frost">
 	<div class={inner}>
-		<SectionHeading title="リンク" />
+		<SectionHeading title={socialSectionLink.label} />
 		<ul class={grid}>
 			{socialLinks.map((link) => (
 				<li>

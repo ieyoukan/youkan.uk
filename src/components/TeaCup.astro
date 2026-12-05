@@ -1,4 +1,5 @@
 ---
+import { socialSectionLink } from "@consts/links";
 import { css } from "@styled/css";
 import { TEACUP_COLORS } from "../consts/theme";
 
@@ -8,7 +9,7 @@ const menuItems = [
 	{ href: "/#goods", label: "物販" },
 	{ href: "/#illust", label: "絵" },
 	{ href: "/#server", label: "サーバー" },
-	{ href: "/#links", label: "リンク" },
+	socialSectionLink,
 ];
 const rootStyles = css({ position: "relative", flexShrink: 0 });
 const menuStyles = css({

@@ -1,4 +1,5 @@
 ---
+import { socialSectionLink } from "@consts/links";
 import { css } from "@styled/css";
 import SectionBackground from "../SectionBackground.astro";
 
@@ -34,7 +35,7 @@ const links = [
 	{ href: "/shop", label: "物販一覧" },
 	{ href: "/#illust", label: "絵" },
 	{ href: "/#server", label: "サーバー" },
-	{ href: "/#links", label: "リンク" },
+	socialSectionLink,
 ];
 const year = new Date().getFullYear();
 ---
