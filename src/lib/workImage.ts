@@ -10,17 +10,19 @@ import { fetchOgpImage } from "./ogp";
 export async function getWorkImage(
 	{ image, url }: { image?: string; url?: string },
 	width: number,
-): Promise<{ src: string; original?: string }> {
+	widths?: number[],
+): Promise<{ src: string; srcset?: string; original?: string }> {
+	const options = { width, widths, format: "webp" as const, quality: 85 };
 	const original = image ?? (url ? await fetchOgpImage(url) : undefined);
 	if (original) {
 		try {
-			const { src } = await getImage({ src: original, inferSize: true, width, format: "webp", quality: 85 });
-			return { src, original };
+			const { src, srcSet } = await getImage({ ...options, src: original, inferSize: true });
+			return { src, srcset: srcSet.attribute || undefined, original };
 		} catch {
 			// 取得・変換に失敗したときは元の URL をそのまま使う
 			return { src: original, original };
 		}
 	}
-	const { src } = await getImage({ src: videomockSrc, width, format: "webp", quality: 85 });
-	return { src };
+	const { src, srcSet } = await getImage({ ...options, src: videomockSrc });
+	return { src, srcset: srcSet.attribute || undefined };
 }

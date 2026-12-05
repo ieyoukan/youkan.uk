@@ -20,6 +20,7 @@ interface Props {
 const { title, description, ogImage, noindex } = Astro.props;
 const videoSources = Astro.url.pathname === "/" ? backgroundVideos : [];
 const defaultOgImage = ogImage ?? (await getImage({ src: videomockSrc, format: "png", width: 1280, height: 720 })).src;
+const subsetFont = Astro.isPrerendered && /^(?:\/|\/(?:works|shop)(?:\/.*)?)$/.test(Astro.url.pathname);
 
 const pageStyles = css({
 	position: "relative", isolation: "isolate", background: "token(gradients.home)",
@@ -49,11 +50,30 @@ const videoToggleStyles = css({
 		<MetaHead title={title} description={description} ogImage={defaultOgImage} noindex={noindex} />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<script is:inline>
-			const font = document.createElement("link");
-			font.rel = "stylesheet";
-			font.href = "https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&display=swap";
-			document.head.appendChild(font);
+		<script is:inline define:vars={{ subsetFont }}>
+			document.addEventListener("DOMContentLoaded", () => {
+				const font = document.createElement("link");
+				const fullFont = "https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&display=swap";
+				font.rel = "stylesheet";
+				font.media = "print";
+				font.href = fullFont;
+
+				if (subsetFont) {
+					// 公開済みの静的ページでは、本文に使う文字だけをグリフの集合として送る。
+					const text = Array.from(document.querySelectorAll("header, #page-content, footer, #background-toggle"))
+						.map(element => element.textContent ?? "").join(" ");
+					const glyphs = [...new Set(text.replace(/\s+/g, " ") + "0123456789")].sort().join("");
+					const url = new URL(fullFont);
+					url.searchParams.set("text", glyphs);
+					if (url.href.length <= 7000) {
+						font.href = url.href;
+						font.addEventListener("error", () => { font.href = fullFont; }, { once: true });
+					}
+				}
+
+				font.addEventListener("load", () => { font.media = "all"; }, { once: true });
+				document.head.appendChild(font);
+			}, { once: true });
 		</script>
 	</head>
 	<body class={pageStyles}>

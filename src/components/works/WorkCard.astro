@@ -20,8 +20,8 @@ interface Props {
 
 const { href, title, description, image, url, tags = [] } = Astro.props;
 
-// 断面の表示幅は 262px 程度なので、高解像度端末向けに 2 倍強で生成する
-const { src: imgSrc } = await getWorkImage({ image, url }, 640);
+// 断面の左右 12px を除いた表示幅に合わせてブラウザーが選ぶ。
+const { src: imgSrc, srcset } = await getWorkImage({ image, url }, 640, [256, 384, 512, 640]);
 
 const cardStyles = css({
 	display: "block",
@@ -134,7 +134,8 @@ const descStyles = css({
 	<div class={stageStyles} data-yokan-stage>
 		<div class={shadowStyles} data-yokan-shadow aria-hidden="true"></div>
 		<Yokan class={pieceStyles} data-yokan-piece>
-			<img slot="front" src={imgSrc} alt={title} class={faceImageStyles} loading="lazy" decoding="async" />
+			<img slot="front" src={imgSrc} srcset={srcset} sizes={srcset ? "(min-width: 48rem) 256px, 196px" : undefined}
+				alt={title} class={faceImageStyles} loading="lazy" decoding="async" />
 			<div slot="front" class={faceGlossStyles} aria-hidden="true"></div>
 		</Yokan>
 	</div>
