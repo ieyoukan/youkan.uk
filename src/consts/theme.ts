@@ -37,9 +37,7 @@ export const TEXT_SECONDARY = "#666";
 /** サブ見出し・本文寄りの文字 */
 export const TEXT_BODY      = "#555";
 /** 補足・キャプション */
-export const TEXT_MUTED     = "#888";
-/** グラフの目盛りなど最も薄い文字 */
-export const TEXT_FAINT     = "#bbb";
+export const TEXT_MUTED     = "#6d6575";
 
 // ===== フォント =====
 export const FONT_BODY = '"Zen Maru Gothic", system-ui, sans-serif';

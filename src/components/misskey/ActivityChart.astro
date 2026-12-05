@@ -56,12 +56,12 @@ const yAxisStyle   = css({
 	display: "flex",
 	flexDirection: "column",
 	justifyContent: "space-between",
-	paddingBottom: "18px", // x軸ラベル分の余白
+	paddingBottom: "1.375rem", // x軸ラベル分の余白
 	alignItems: "flex-end",
 });
-const yTickStyle   = css({ fontSize: "0.6rem", color: "text.faint", lineHeight: 1 });
+const yTickStyle   = css({ fontSize: "xs", color: "text.secondary", lineHeight: 1 });
 const svgWrapStyle = css({ flex: 1, overflow: "hidden", borderRadius: "6px", background: "rgba(0,0,0,0.02)" });
-const xAxisStyle   = css({ display: "flex", justifyContent: "space-between", fontSize: "0.6rem", color: "text.faint", padding: "2px 0" });
+const xAxisStyle   = css({ display: "flex", justifyContent: "space-between", fontSize: "xs", color: "text.secondary", lineHeight: 1.5, paddingBlock: "0.5" });
 ---
 
 <div class={wrapStyle}>
