@@ -34,3 +34,7 @@
 ## 補足
 
 - フォントは Google Fonts (Zen Maru Gothic) を JS でノンブロッキング挿入する
+
+## 公開文言
+
+- 日本語の本文・見出し・SEO文言を書くかレビューするときは、[humanizer-ja](.agents/skills/humanizer-ja/SKILL.md) を読んでから作業する。既存の口調と事実を保つ。
