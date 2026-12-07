@@ -1,8 +1,7 @@
 ---
-import { Image } from "astro:assets";
 import { socialSectionLink } from "@consts/links";
 import { css } from "@styled/css";
-import chibi from "../assets/cursor/default.png";
+import wordmark from "../assets/hero/youkan-wordmark.svg?url";
 import TeaCup from "./TeaCup.astro";
 
 const links = [
@@ -45,29 +44,15 @@ const brand = css({
 	position: "relative",
 	display: "inline-flex",
 	alignItems: "center",
-	gap: { base: "1", md: "2.5" },
+	minWidth: 0,
 	minHeight: "44px",
-	color: "home.accentHover",
-	fontWeight: 900,
-	fontSize: { base: "clamp(.94rem, 4.4vw, 1.2rem)", md: "xl" },
-	whiteSpace: "nowrap",
 	borderRadius: "xl",
-	_hover: { color: "home.ink" },
 });
-const mark = css({
-	display: "grid",
-	placeItems: "center",
-	flexShrink: 0,
-	width: { base: "47px", md: "59px" },
-	height: { base: "47px", md: "59px" },
-	background: "home.sky",
-	borderRadius: "49% 49% 42% 42%",
-	transform: "rotate(-8deg)",
-});
-const avatar = css({
-	width: "100%",
+const wordmarkStyle = css({
+	display: "block",
+	width: { base: "8.5rem", md: "10.5rem" },
+	maxWidth: "100%",
 	height: "auto",
-	transform: "rotate(8deg) scale(1.08)",
 });
 const nav = css({
 	display: { base: "none", md: "flex" },
@@ -98,11 +83,8 @@ const actions = css({
 
 <header class={header}>
 	<div class={inner}>
-		<a class={brand} href="/" aria-current={Astro.url.pathname === "/" ? "page" : undefined}>
-			<span class={mark}>
-				<Image src={chibi} width={96} height={96} format="webp" quality={85} alt="" class={avatar} />
-			</span>
-			ようかんのおうち
+		<a class={brand} href="/" aria-label="ようかん ホーム" aria-current={Astro.url.pathname === "/" ? "page" : undefined}>
+			<img src={wordmark} alt="ようかん" width="928" height="320" class={wordmarkStyle} />
 		</a>
 		<div class={actions}>
 			<nav class={nav} aria-label="メインナビゲーション">

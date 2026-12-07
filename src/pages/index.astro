@@ -25,9 +25,9 @@ const portrait = await getImage({
 ---
 
 <!-- kawaii-design: 天使ロリータの立ち絵が主役のゆめかわ。水色の窓、ピンクの空、
-     衣装由来のフリルをセクション間の大きな曲線に沿わせ、ちびキャラをヘッダーとカーソルに使う。
+     衣装由来のフリルをセクション間の大きな曲線に沿わせ、名前ロゴをヘッダー、ちびキャラをカーソルに使う。
      Zen Maru Gothic と丸みのある形でつなぐ。フリルはスクロールやカーソルに反応する。 -->
-<GlobalLayout title="ようかんのおうち｜VTuber・Web開発・VRChat衣装">
+<GlobalLayout title="ようかん｜VRChatの衣装とWeb開発" ogImage="/ogp/youkan.png">
 	<link slot="head" rel="preload" as="image" imagesrcset={portrait.srcSet.attribute} imagesizes={portrait.attributes.sizes} fetchpriority="high" />
 	<main>
 		<HeroSection portrait={portrait} />
