@@ -1,53 +1,15 @@
 ---
-import { getImage } from "astro:assets";
 import { css } from "@styled/css";
-import type { ImageMetadata } from "astro";
 import ActivityHistory from "../about/ActivityHistory.astro";
+import ProfilePhoto from "../about/ProfilePhoto.astro";
 import SectionBackground from "../SectionBackground.astro";
 import SectionHeading from "./SectionHeading.astro";
-
-const photoFiles = import.meta.glob<{ default: ImageMetadata }>("../../assets/about_photos/*.{png,jpg,jpeg,webp}", { eager: true });
-const photos = await Promise.all(
-	Object.entries(photoFiles).map(async ([path, { default: source }]) => {
-		const image = await getImage({
-			src: source, format: "webp", quality: 85, width: 720, height: 900,
-			fit: "cover", widths: [360, 540, 720, 960],
-		});
-		return { src: image.src, srcset: image.srcSet.attribute, featured: path.includes("2026-02-02") };
-	}),
-);
-const initialIndex = Math.max(0, photos.findIndex((photo) => photo.featured));
-const initialPhoto = photos[initialIndex];
-const sizes = "(min-width: 768px) 340px, min(340px, calc(100vw - 3.75rem))";
 
 const layout = css({
 	display: "grid", gridTemplateColumns: { base: "minmax(0, 1fr)", md: "minmax(0, 0.92fr) minmax(0, 1.08fr)" },
 	alignItems: "center", justifyItems: "center", gap: { base: "9", md: "12", lg: "20" },
 	maxWidth: "1050px", marginInline: "auto", paddingInline: { base: "5", md: "8" },
 	paddingTop: { base: "8", md: "12" }, paddingBottom: { base: "14", md: "20" },
-});
-const print = css({
-	position: "relative", width: "100%", maxWidth: "360px", padding: "2.5",
-	background: "home.cloud", borderRadius: "lg", boxShadow: "homeFrame",
-	transform: { base: "none", md: "rotate(-3deg)" },
-	_before: {
-		content: '""', position: "absolute", width: "3rem", height: "4.25rem", top: "-.9rem", right: "1.25rem",
-		background: "home.rose", opacity: 0.8, transform: "rotate(24deg)",
-		clipPath: "polygon(0 4%, 100% 0, 98% 98%, 1% 100%)", pointerEvents: "none",
-	},
-});
-const photoStyle = css({
-	display: "block", width: "100%", height: "auto", aspectRatio: "4/5",
-	objectFit: "cover", background: "home.sky", borderRadius: "md",
-});
-const caption = css({
-	display: "flex", justifyContent: "space-between", flexWrap: "wrap", alignItems: "center",
-	rowGap: "1", columnGap: "3", paddingTop: "2", paddingInline: "1", color: "home.muted", fontSize: "sm", fontWeight: "bold",
-});
-const nextPhoto = css({
-	display: "inline-flex", alignItems: "center", gap: "1", minHeight: "44px",
-	paddingInline: "2.5", borderRadius: "full", color: "home.accentHover", background: "home.frost",
-	_hover: { background: "home.sky" },
 });
 const info = css({ width: "100%", minWidth: 0, maxWidth: "32rem" });
 const bio = css({ fontSize: { base: "md", md: "lg" }, lineHeight: 1.9, marginBottom: "6" });
@@ -65,35 +27,6 @@ const bio = css({ fontSize: { base: "md", md: "lg" }, lineHeight: 1.9, marginBot
 			</div>
 			<ActivityHistory />
 		</div>
-		{initialPhoto && (
-			<figure class={print} id="about-polaroid" data-photos={JSON.stringify(photos)} data-initial={initialIndex}>
-				<img src={initialPhoto.src} srcset={initialPhoto.srcset} alt="VRChatでのようかんの写真" class={photoStyle}
-					width="720" height="900" loading="lazy" decoding="async" sizes={sizes} />
-				<figcaption class={caption}>
-					<span>#家猫ようかん #ぷぷりえ</span>
-					<button type="button" class={nextPhoto} hidden>別の写真を見る <span aria-hidden="true">↻</span></button>
-					<span class={css({ srOnly: true })} role="status"></span>
-				</figcaption>
-			</figure>
-		)}
+		<ProfilePhoto />
 	</div>
 </SectionBackground>
-
-<script>
-	const print = document.querySelector<HTMLElement>("#about-polaroid");
-	const photo = print?.querySelector("img");
-	const next = print?.querySelector("button");
-	const status = print?.querySelector<HTMLElement>("[role=status]");
-
-	if (print && photo && next && status) {
-		const photos: { src: string; srcset: string }[] = JSON.parse(print.dataset.photos ?? "[]");
-		let index = Number(print.dataset.initial);
-		next.hidden = photos.length < 2;
-		next.addEventListener("click", () => {
-			index = (index + 1) % photos.length;
-			photo.srcset = photos[index].srcset;
-			photo.src = photos[index].src;
-			status.textContent = `写真 ${index + 1} / ${photos.length}`;
-		});
-	}
-</script>

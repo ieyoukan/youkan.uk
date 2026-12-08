@@ -1,0 +1,126 @@
+---
+import { getImage } from "astro:assets";
+import { css } from "@styled/css";
+import type { ImageMetadata } from "astro";
+
+const photoFiles = import.meta.glob<{ default: ImageMetadata }>("../../assets/about_photos/*.{png,jpg,jpeg,webp}", { eager: true });
+const photos = await Promise.all(
+	Object.entries(photoFiles).map(async ([path, { default: source }]) => {
+		const image = await getImage({
+			src: source, format: "webp", quality: 85, width: 720, height: 900,
+			fit: "cover", widths: [360, 540, 720, 960],
+		});
+		return { src: image.src, srcset: image.srcSet.attribute, featured: path.includes("2026-02-02") };
+	}),
+);
+const initialIndex = Math.max(0, photos.findIndex((photo) => photo.featured));
+const initialPhoto = photos[initialIndex];
+const canSwitch = photos.length > 1;
+const PhotoSurface = canSwitch ? "button" : "div";
+const sizes = "(min-width: 768px) 340px, min(340px, calc(100vw - 3.75rem))";
+
+const print = css({
+	position: "relative", width: "100%", maxWidth: "360px", padding: "2.5",
+	background: "home.cloud", borderRadius: "lg", boxShadow: "homeFrame",
+	"--polaroid-tilt": { base: "0deg", md: "-3deg" },
+	transform: "rotate(var(--polaroid-tilt))",
+	transition: "transform 140ms ease-out",
+	_before: {
+		content: '""', position: "absolute", width: "3rem", height: "4.25rem", top: "-.9rem", right: "1.25rem",
+		zIndex: 1, background: "home.rose", opacity: 0.8, transform: "rotate(24deg)",
+		clipPath: "polygon(0 4%, 100% 0, 98% 98%, 1% 100%)", pointerEvents: "none",
+	},
+	"&[data-state=loading]": { transform: "rotate(calc(var(--polaroid-tilt) + 3deg)) scale(.98)" },
+	"&[data-state=falling]": { animation: "polaroidFall 180ms cubic-bezier(.55,0,.9,.4) both" },
+	"&[data-state=dropping]": { animation: "polaroidDrop 320ms cubic-bezier(.22,1,.36,1) both" },
+	_motionReduce: {
+		transition: "none",
+		"&[data-state]": { animation: "none", transform: "rotate(var(--polaroid-tilt))" },
+	},
+});
+const surface = css({ display: "block", width: "100%", borderRadius: "md" });
+const imageStyle = css({
+	display: "block", width: "100%", height: "auto", aspectRatio: "4/5",
+	objectFit: "cover", background: "home.sky", borderRadius: "md",
+});
+const caption = css({
+	paddingTop: "2", paddingInline: "1", color: "home.muted", fontSize: "sm", fontWeight: "bold",
+});
+---
+
+{initialPhoto && (
+	<figure class={print} id="about-polaroid" data-photos={JSON.stringify(photos)} data-initial={initialIndex}>
+		<PhotoSurface type={canSwitch ? "button" : undefined} aria-label={canSwitch ? "写真を切り替える" : undefined}
+			disabled={canSwitch || undefined} class={surface}>
+			<img src={initialPhoto.src} srcset={initialPhoto.srcset} alt="VRChatでのようかんの写真" class={imageStyle}
+				width="720" height="900" loading="lazy" decoding="async" sizes={sizes} />
+		</PhotoSurface>
+		<figcaption class={caption}>
+			#家猫ようかん #ぷぷりえ
+			{canSwitch && <span class={css({ srOnly: true })} role="status"></span>}
+		</figcaption>
+	</figure>
+)}
+
+<script>
+	const print = document.getElementById("about-polaroid");
+	const surface = print?.querySelector("button");
+	const photo = surface?.querySelector("img");
+	const status = print?.querySelector<HTMLElement>("[role=status]");
+
+	if (print && surface && photo && status) {
+		const photos: { src: string; srcset: string }[] = JSON.parse(print.dataset.photos ?? "[]");
+		const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+		let index = Number(print.dataset.initial);
+		let prepared: Promise<boolean> | undefined;
+		const nextIndex = () => (index + 1) % photos.length;
+
+		const prepareNext = () => {
+			if (prepared) return prepared;
+			const image = new Image();
+			const next = photos[nextIndex()];
+			image.fetchPriority = "low";
+			image.sizes = photo.sizes;
+			image.srcset = next.srcset;
+			image.src = next.src;
+			prepared = image.decode().then(() => true, () => {
+				prepared = undefined;
+				return false;
+			});
+			return prepared;
+		};
+
+		const animate = async (state: "falling" | "dropping", name: string) => {
+			print.dataset.state = state;
+			const animation = print.getAnimations().find((item) => item instanceof CSSAnimation && item.animationName === name);
+			await animation?.finished.catch(() => {});
+		};
+
+		const observer = new IntersectionObserver((entries) => {
+			if (!entries.some((entry) => entry.isIntersecting)) return;
+			observer.disconnect();
+			void prepareNext();
+		}, { rootMargin: "240px 0px" });
+		observer.observe(print);
+
+		surface.addEventListener("click", async () => {
+			if (print.dataset.state) return;
+			print.dataset.state = "loading";
+			try {
+				// 新しい写真を表示できるまで今の写真を出したままにする。
+				if (!await prepareNext()) return;
+				if (!reduceMotion.matches) await animate("falling", "polaroidFall");
+				index = nextIndex();
+				photo.srcset = photos[index].srcset;
+				photo.src = photos[index].src;
+				status.textContent = `写真 ${index + 1} / ${photos.length}`;
+				prepared = undefined;
+				void prepareNext();
+				if (!reduceMotion.matches) await animate("dropping", "polaroidDrop");
+			} finally {
+				delete print.dataset.state;
+			}
+		});
+		surface.disabled = false;
+	}
+</script>

@@ -125,6 +125,16 @@ export default defineConfig({
 					from: { transform: "translateY(12px)" },
 					to: { transform: "translateY(0)" },
 				},
+				polaroidFall: {
+					from: { transform: "rotate(var(--polaroid-tilt))", opacity: "1" },
+					to: { transform: "translateY(70vh) rotate(20deg)", opacity: "0" },
+				},
+				polaroidDrop: {
+					"0%": { transform: "translateY(-70vh) rotate(-16deg)", opacity: "0" },
+					"55%": { transform: "translateY(12px) rotate(-1deg)", opacity: "1" },
+					"78%": { transform: "translateY(-6px) rotate(-4deg)" },
+					"100%": { transform: "rotate(var(--polaroid-tilt))", opacity: "1" },
+				},
 				waterDrop: {
 					"0%": { transform: "translate(-50%, -50%) scale(0.2)", opacity: "0.6" },
 					"100%": { transform: "translate(-50%, -50%) scale(4)", opacity: "0" },
