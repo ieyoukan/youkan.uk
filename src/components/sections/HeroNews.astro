@@ -1,0 +1,65 @@
+---
+import { getSecret } from "astro:env/server";
+import { css } from "@styled/css";
+import { loadDiscordNews, renderDiscordMarkdown } from "../../lib/discordNews.js";
+
+const { runtime } = Astro.locals as { runtime?: { caches: { default: Cache } } };
+const news = await loadDiscordNews(
+	getSecret("DISCORD_BOT_TOKEN"), Astro.url.origin, runtime?.caches.default,
+);
+const dateFormat = new Intl.DateTimeFormat("ja-JP", {
+	timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit",
+});
+
+const area = css({
+	maxWidth: "1240px", marginInline: "auto", paddingInline: { base: "5", md: "8" }, paddingBlock: "3",
+});
+const label = css({ color: "home.accent", fontSize: "sm", fontWeight: "bold", marginBottom: "2" });
+const list = css({
+	display: "grid", gridTemplateColumns: { base: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: "3",
+});
+const card = css({
+	display: "flex", alignItems: "start", justifyContent: "space-between", gap: "3", padding: "3",
+	background: "home.paper", border: "1px solid token(colors.home.rose)", borderRadius: "xl",
+	fontSize: "sm", overflowWrap: "anywhere", minWidth: "0",
+	"& > div:first-child": { minWidth: "0" },
+});
+const dateStyle = css({ color: "home.muted", fontSize: "xs" });
+const titleStyle = css({ fontSize: "md", fontWeight: "bold" });
+const text = css({
+	"& > * + *": { marginTop: "2" },
+	"& a": { color: "home.accentHover", textDecoration: "underline" },
+	"& ul, & ol": { paddingInlineStart: "5" },
+	"& ul": { listStyleType: "disc" },
+	"& ol": { listStyleType: "decimal" },
+	"& h4, & h5, & h6": { fontWeight: "bold" },
+	"& pre, & blockquote": { padding: "2", background: "home.sky", borderRadius: "md" },
+	"& pre": { whiteSpace: "pre-wrap" },
+});
+const thumbnail = css({
+	display: "block", flexShrink: 0, width: "4.5rem", borderRadius: "md", overflow: "hidden",
+	"& img": { width: "100%", height: "6rem", objectFit: "contain" },
+});
+---
+
+{news.length > 0 && (
+<section aria-labelledby="hero-news" class={area}>
+	<h2 id="hero-news" class={label}>ようかんのニュース</h2>
+	<ul class={list}>
+		{news.map((item) => (
+			<li class={card}>
+				<div>
+					<time datetime={item.date} class={dateStyle}>
+						{dateFormat.format(new Date(item.date))}
+					</time>
+					{item.title && <h3 class={titleStyle}>{item.title}</h3>}
+					{item.body.trim() && <div class={text} set:html={renderDiscordMarkdown(item.body)} />}
+				</div>
+				{item.image && <a href={item.image} target="_blank" rel="noreferrer" class={thumbnail}>
+					<img src={item.image} alt="ポスターを開く（新しいタブ）" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+				</a>}
+			</li>
+		))}
+	</ul>
+</section>
+)}
