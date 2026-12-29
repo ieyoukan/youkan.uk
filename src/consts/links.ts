@@ -39,6 +39,14 @@ export const socialLinks: SocialLink[] = [
 		icon: "misskey",
 	},
 	{
+		label: "Ubichill",
+		url: "https://ubichill.com/@youkan",
+		color: "#00b8a9",
+		rotate: "-3deg",
+		description: "@youkan",
+		icon: "ogp",
+	},
+	{
 		label: "Bluesky",
 		url: "https://bsky.app/profile/youkan.uk",
 		color: "#0085ff",
