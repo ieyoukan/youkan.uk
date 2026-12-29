@@ -93,7 +93,7 @@ assert(image.status === 200 && [...new Uint8Array(await image.arrayBuffer())].jo
 assert(image.headers.get("Cache-Control") === "public, max-age=31536000, immutable", "browser caches immutable image IDs for a year");
 assert(image.headers.get("X-Content-Type-Options") === "nosniff", "image type is not sniffed");
 assert(requests.length === 2 && requests[0].url === messageUrl && requests[1].url === freshUrl, "miss obtains a fresh CDN URL from the specific message");
-assert(requests[1].options.redirect === "error" && !requests[1].options.headers, "CDN download cannot redirect or get the token");
+assert(requests[1].options.redirect === "error" && requests[1].options.headers["User-Agent"] && !requests[1].options.headers.Authorization, "CDN download sends a User-Agent but cannot redirect or get the token");
 assert(stored.has(origin + imagePath), "image bytes are cached by message and attachment IDs");
 fetchReply = () => new Response(null, { status: 503 });
 assert((await serve()).status === 200 && requests.length === 2, "Discord downtime cannot displace a cached image");
