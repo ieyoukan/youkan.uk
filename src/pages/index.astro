@@ -3,6 +3,7 @@ import { getImage } from "astro:assets";
 import portraitSrc from "../assets/hero/youkan-stand.webp";
 import AboutSection from "../components/sections/AboutSection.astro";
 import GoodsSection from "../components/sections/GoodsSection.astro";
+import HeroNews from "../components/sections/HeroNews.astro";
 import HeroSection from "../components/sections/HeroSection.astro";
 import IllustSection from "../components/sections/IllustSection.astro";
 import LinksSection from "../components/sections/LinksSection.astro";
@@ -31,6 +32,7 @@ const portrait = await getImage({
 	<link slot="head" rel="preload" as="image" imagesrcset={portrait.srcSet.attribute} imagesizes={portrait.attributes.sizes} fetchpriority="high" />
 	<main>
 		<HeroSection portrait={portrait} />
+		<HeroNews server:defer />
 		<AboutSection />
 		<WorksSection />
 		<GoodsSection />
