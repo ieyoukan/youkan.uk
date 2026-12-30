@@ -100,7 +100,7 @@ assert((await serve()).status === 200 && requests.length === 2, "Discord downtim
 const cached = await serve(messageId, attachmentId, "");
 assert(cached.status === 200 && [...new Uint8Array(await cached.arrayBuffer())].join() === bytes.join() && requests.length === 2, "cache hit serves bytes without Discord or a token");
 stored.delete(origin + imagePath);
-assert((await serve()).status === 502 && requests.length === 3, "an uncached upstream error does not poison the cache");
+assert((await serve()).status === 503 && requests.length === 3, "an uncached upstream error does not poison the cache");
 
 for (const input of [
 	{ ...byId, id: attachmentId },
@@ -118,7 +118,7 @@ for (const input of [
 }
 for (const payload of [() => imageResponse(bytes, "text/html"), () => imageResponse([...bytes, 0])]) {
 	fetchReply = (url) => url === messageUrl ? Response.json(byId) : payload();
-	assert((await serve()).status === 502 && !stored.has(origin + imagePath), "rejects wrong MIME or excess response bytes without caching them");
+	assert((await serve()).status === 503 && !stored.has(origin + imagePath), "rejects wrong MIME or excess response bytes without caching them");
 }
 
 const markdown = [

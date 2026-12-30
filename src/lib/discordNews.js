@@ -242,7 +242,7 @@ export async function serveDiscordNewsImage(token, origin, messageId, attachment
 	try {
 		const signal = AbortSignal.timeout(15000);
 		const reply = await fetchDiscord(`${messagesUrl}/${messageId}`, botToken, signal);
-		if (!reply.ok) return unavailable(reply.status === 404 ? 404 : 502, `discord-${reply.status}`);
+		if (!reply.ok) return unavailable(reply.status === 404 ? 404 : 503, `discord-${reply.status}`);
 		const message = await reply.json();
 		if (message?.id !== messageId || message?.channel_id !== channelId || !Array.isArray(message.attachments)) return unavailable(404);
 		const file = message.attachments.find((attachment) => attachment?.id === attachmentId);
@@ -255,7 +255,7 @@ export async function serveDiscordNewsImage(token, origin, messageId, attachment
 		const type = image.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
 		if (!image.ok || type !== file.content_type || !image.body) {
 			void image.body?.cancel().catch(() => {});
-			return unavailable(502, `cdn-${image.status}-${type ?? "none"}`);
+			return unavailable(503, `cdn-${image.status}-${type ?? "none"}`);
 		}
 
 		// Bound actual bytes even if the CDN omits Content-Length or reports the wrong size.
@@ -267,12 +267,12 @@ export async function serveDiscordNewsImage(token, origin, messageId, attachment
 			if (chunk.done) break;
 			if (size + chunk.value.length > bytes.length) {
 				void reader.cancel().catch(() => {});
-				return unavailable(502, "cdn-oversize");
+				return unavailable(503, "cdn-oversize");
 			}
 			bytes.set(chunk.value, size);
 			size += chunk.value.length;
 		}
-		if (size !== bytes.length) return unavailable(502, `cdn-size-${size}`);
+		if (size !== bytes.length) return unavailable(503, `cdn-size-${size}`);
 
 		const response = new Response(bytes, { headers: {
 			"Cache-Control": "public, max-age=31536000, immutable",
@@ -288,6 +288,6 @@ export async function serveDiscordNewsImage(token, origin, messageId, attachment
 		}
 		return response;
 	} catch (error) {
-		return unavailable(502, `error-${error instanceof Error ? error.name : "unknown"}`);
+		return unavailable(503, `error-${error instanceof Error ? error.name : "unknown"}`);
 	}
 }
