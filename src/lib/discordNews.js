@@ -181,7 +181,7 @@ export async function loadDiscordNews(token, origin, cache) {
 	/** @type {DiscordNewsItem[]} */
 	let items = [];
 	try {
-		const response = await fetchDiscord(`${messagesUrl}?limit=20`, botToken, AbortSignal.timeout(2500));
+		const response = await fetchDiscord(`${messagesUrl}?limit=20`, botToken, AbortSignal.timeout(5000));
 		const messages = response.ok ? await response.json() : null;
 		if (Array.isArray(messages)) {
 			for (const message of messages) {
@@ -240,7 +240,7 @@ export async function serveDiscordNewsImage(token, origin, messageId, attachment
 	if (!botToken) return unavailable(404);
 
 	try {
-		const signal = AbortSignal.timeout(5000);
+		const signal = AbortSignal.timeout(15000);
 		const reply = await fetchDiscord(`${messagesUrl}/${messageId}`, botToken, signal);
 		if (!reply.ok) return unavailable(reply.status === 404 ? 404 : 502, `discord-${reply.status}`);
 		const message = await reply.json();
@@ -255,7 +255,7 @@ export async function serveDiscordNewsImage(token, origin, messageId, attachment
 		const type = image.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
 		if (!image.ok || type !== file.content_type || !image.body) {
 			void image.body?.cancel().catch(() => {});
-			return unavailable(502);
+			return unavailable(502, `cdn-${image.status}-${type ?? "none"}`);
 		}
 
 		// Bound actual bytes even if the CDN omits Content-Length or reports the wrong size.
@@ -267,12 +267,12 @@ export async function serveDiscordNewsImage(token, origin, messageId, attachment
 			if (chunk.done) break;
 			if (size + chunk.value.length > bytes.length) {
 				void reader.cancel().catch(() => {});
-				return unavailable(502);
+				return unavailable(502, "cdn-oversize");
 			}
 			bytes.set(chunk.value, size);
 			size += chunk.value.length;
 		}
-		if (size !== bytes.length) return unavailable(502);
+		if (size !== bytes.length) return unavailable(502, `cdn-size-${size}`);
 
 		const response = new Response(bytes, { headers: {
 			"Cache-Control": "public, max-age=31536000, immutable",
@@ -287,7 +287,7 @@ export async function serveDiscordNewsImage(token, origin, messageId, attachment
 			// The image is still usable if the edge cache cannot store it.
 		}
 		return response;
-	} catch {
-		return unavailable(502);
+	} catch (error) {
+		return unavailable(502, `error-${error instanceof Error ? error.name : "unknown"}`);
 	}
 }
