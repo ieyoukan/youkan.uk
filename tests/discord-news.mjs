@@ -51,7 +51,7 @@ assert(hero.includes("set:html={renderDiscordMarkdown(item.body)}") && hero.incl
 fetchReply = () => Response.json(messages);
 const items = await loadDiscordNews("mock-only", origin, cache);
 assert(requests[0].url === listUrl, "uses the fixed news channel");
-assert(requests[0].options.headers.Authorization === "Bot mock-only" && requests[0].options.redirect === "error", "auth stays with Discord");
+assert(requests[0].options.headers.Authorization === "Bot mock-only" && requests[0].options.redirect === "manual", "auth stays with Discord");
 assert(items.length === 2 && items[0].title === "新しい投稿" && items[1].title === longLine, "the first non-empty line is the plain title, even when long");
 assert(items[0].body === "<script>文字列のまま</script>\n2行目" && items[1].body === "続き", "only lines after the title become the body");
 assert(renderDiscordMarkdown(items[0].body) === "<p>&lt;script&gt;文字列のまま&lt;/script&gt;<br>2行目</p>", "the cached body is escaped before HTML insertion");
@@ -93,7 +93,7 @@ assert(image.status === 200 && [...new Uint8Array(await image.arrayBuffer())].jo
 assert(image.headers.get("Cache-Control") === "public, max-age=31536000, immutable", "browser caches immutable image IDs for a year");
 assert(image.headers.get("X-Content-Type-Options") === "nosniff", "image type is not sniffed");
 assert(requests.length === 2 && requests[0].url === messageUrl && requests[1].url === freshUrl, "miss obtains a fresh CDN URL from the specific message");
-assert(requests[1].options.redirect === "error" && requests[1].options.headers["User-Agent"] && !requests[1].options.headers.Authorization, "CDN download sends a User-Agent but cannot redirect or get the token");
+assert(requests[1].options.redirect === "manual" && requests[1].options.headers["User-Agent"] && !requests[1].options.headers.Authorization, "CDN download sends a User-Agent but cannot redirect or get the token");
 assert(stored.has(origin + imagePath), "image bytes are cached by message and attachment IDs");
 fetchReply = () => new Response(null, { status: 503 });
 assert((await serve()).status === 200 && requests.length === 2, "Discord downtime cannot displace a cached image");

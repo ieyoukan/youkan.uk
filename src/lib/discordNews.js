@@ -154,7 +154,7 @@ function isImageAttachment(file) {
 
 /** @param {string} url @param {string} botToken @param {AbortSignal} signal */
 function fetchDiscord(url, botToken, signal) {
-	return fetch(url, { headers: { Authorization: `Bot ${botToken}`, "User-Agent": "DiscordBot (https://youkan.uk, 1.0)" }, redirect: "error", signal });
+	return fetch(url, { headers: { Authorization: `Bot ${botToken}`, "User-Agent": "DiscordBot (https://youkan.uk, 1.0)" }, redirect: "manual", signal });
 }
 
 /** @typedef {{ date: string, title: string, body: string, image?: string }} DiscordNewsItem */
@@ -251,7 +251,7 @@ export async function serveDiscordNewsImage(token, origin, messageId, attachment
 		// Only the API-selected attachment's exact CDN path is accepted; never follow redirects.
 		const cdn = /^https:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)(\/attachments\/\d+\/\d+\/)([^\s/?#\\]+)(?:\?[^#\s\\]*)?$/.exec(file.url);
 		if (cdn?.[1] !== `/attachments/${channelId}/${attachmentId}/` || /^(?:\.|%2e){1,2}$|%2f|%5c/i.test(cdn[2])) return unavailable(404);
-		const image = await fetch(file.url, { headers: { "User-Agent": "DiscordBot (https://youkan.uk, 1.0)" }, redirect: "error", signal });
+		const image = await fetch(file.url, { headers: { "User-Agent": "DiscordBot (https://youkan.uk, 1.0)" }, redirect: "manual", signal });
 		const type = image.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
 		if (!image.ok || type !== file.content_type || !image.body) {
 			void image.body?.cancel().catch(() => {});
@@ -288,6 +288,6 @@ export async function serveDiscordNewsImage(token, origin, messageId, attachment
 		}
 		return response;
 	} catch (error) {
-		return unavailable(503, `error-${error instanceof Error ? error.name : "unknown"}`);
+		return unavailable(503, `error-${error instanceof Error ? `${error.name}-${error.message}`.replace(/[^a-zA-Z0-9]+/g, "-").slice(0, 80) : "unknown"}`);
 	}
 }
