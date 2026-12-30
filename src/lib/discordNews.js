@@ -225,8 +225,8 @@ export async function loadDiscordNews(token, origin, cache) {
  * @param {Pick<Cache, "match" | "put">} [cache]
  */
 export async function serveDiscordNewsImage(token, origin, messageId, attachmentId, cache) {
-	const unavailable = (/** @type {number} */ status) => new Response(null, {
-		status, headers: { "Cache-Control": "no-store" },
+	const unavailable = (/** @type {number} */ status, /** @type {string} */ upstream = "") => new Response(null, {
+		status, headers: { "Cache-Control": "no-store", "X-News-Upstream": upstream },
 	});
 	if (!isSnowflake(messageId) || !isSnowflake(attachmentId)) return unavailable(404);
 	const key = origin + imagePath(messageId, attachmentId);
@@ -242,7 +242,7 @@ export async function serveDiscordNewsImage(token, origin, messageId, attachment
 	try {
 		const signal = AbortSignal.timeout(5000);
 		const reply = await fetchDiscord(`${messagesUrl}/${messageId}`, botToken, signal);
-		if (!reply.ok) return unavailable(reply.status === 404 ? 404 : 502);
+		if (!reply.ok) return unavailable(reply.status === 404 ? 404 : 502, `discord-${reply.status}`);
 		const message = await reply.json();
 		if (message?.id !== messageId || message?.channel_id !== channelId || !Array.isArray(message.attachments)) return unavailable(404);
 		const file = message.attachments.find((attachment) => attachment?.id === attachmentId);
